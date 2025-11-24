@@ -2,13 +2,18 @@
 
 ## Introduction
 
-TODO: Add brief introduction to the apps goal.
+This app aims to bring a clear overview of BTH to it´s users. It will feature accessible routes as well
+as the quickest possible route the user can take to get from one place to another. This app is made
+for everyone, from visitors to students, it´s function is appealing to anyone who finds themselves 
+lost in BTH.
 
 TODO: Add one or more screenshots of the app, when you finalized the UI.
+This will be completed in assignment 2.
 
 ## Architecture Overview
 
 TODO: Add simple diagram that explains the architecture.
+This will be completed in assignment 2.
 
 ## User Stories
 
@@ -53,6 +58,7 @@ Use
 ### Build
 
 TODO: Explain how the whole app can be build as an APK.
+This will be completed in next assignments.
 
 ### Test
 
@@ -63,6 +69,7 @@ TODO: Explain how the whole app can be build as an APK.
 ### Run
 
 TODO: Explain how to run the app on device or emulator.
+This will be completed in next assignments.
 
 ## License
 
