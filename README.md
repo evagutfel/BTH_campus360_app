@@ -72,5 +72,4 @@ TODO: Explain how to run the app on device or emulator.
 This will be completed in next assignments.
 
 ## License
-
-TODO: Add license and copyright notice. If you are not sure which license you should chose, have a look at [Choose a License](https://choosealicense.com).
+This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
