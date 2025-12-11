@@ -1,5 +1,7 @@
 # Campus360
 
+[![Android CI](https://github.com/bth-dipt-pa1469/h25-team18-campus360/actions/workflows/android.yml/badge.svg)](https://github.com/bth-dipt-pa1469/h25-team18-campus360/actions/workflows/android.yml)
+
 ## Introduction
 
 This app aims to bring a clear overview of BTH to it´s users. It will feature accessible routes as well
