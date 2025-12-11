@@ -12,6 +12,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.campus360.ui.theme.Campus360Theme
+import androidx.compose.material3.Button
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,10 +37,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             Campus360Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .padding(30.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            MyButton("Home", "Clicked 'Home'")
+                            MyButton("Choose a path", "Clicked 'Path'")
+                        }
+                    }
                 }
             }
         }
@@ -31,17 +59,42 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+fun MyButton(
+    defaultText: String,
+    clickedText: String
+) {
+    var text by remember { mutableStateOf(defaultText) }
+    val scope = rememberCoroutineScope()
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Campus360Theme {
-        Greeting("Android")
+    Button(
+        onClick = {
+            text = clickedText
+            scope.launch {
+                kotlinx.coroutines.delay(2000)
+                text = defaultText
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(100.dp),   // ← adjust size here
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF006B5F),
+            contentColor = Color.White
+        )
+    ) {
+        Text(
+            text,
+            fontSize = 40.sp
+        )
     }
 }
+
+
+
+/* @Preview(showBackground = true)
+@Composable
+fun PreviewButton() {
+    Campus360Theme {
+        myButton()
+    }
+} */
