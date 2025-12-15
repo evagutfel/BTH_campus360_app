@@ -30,6 +30,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.sp
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,10 +44,22 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
-                            .padding(30.dp),
-                        contentAlignment = Alignment.BottomCenter
+                            .padding(30.dp)
                     ) {
+
+                        // 🔹 LOGO (CENTER)
+                        Image(
+                            painter = painterResource(id = R.drawable.logo),
+                            contentDescription = "BTH Logo",
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(200.dp)
+                        )
+
+                        // 🔹 BUTTONS (BOTTOM)
                         Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -53,6 +68,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+
             }
         }
     }
