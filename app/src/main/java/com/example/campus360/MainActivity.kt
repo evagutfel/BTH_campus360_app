@@ -33,7 +33,7 @@ import androidx.compose.runtime.*
 // import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxHeight
+// import androidx.compose.foundation.layout.fillMaxHeight
 // import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 // import androidx.compose.foundation.layout.size
@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.*
 import androidx.navigation.NavController
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 
 class MainActivity : ComponentActivity() {
@@ -188,7 +189,17 @@ fun PathScreen(navController: NavController) {
                 OutlinedTextField(
                     value = start,
                     onValueChange = { start = it },
-                    placeholder = { Text("Choose a start", fontSize = 20.sp) },
+                    placeholder = {
+                        Text("Choose a start",
+                            fontSize = 20.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )},
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontSize = 22.sp,
+                        textAlign = TextAlign.Center
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
@@ -197,11 +208,20 @@ fun PathScreen(navController: NavController) {
                 OutlinedTextField(
                     value = destination,
                     onValueChange = { destination = it },
-                    placeholder = { Text("Choose a destination", fontSize = 20.sp) },
+                    placeholder = {
+                        Text("Choose a destination",
+                        fontSize = 20.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                        )},
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontSize = 22.sp,
+                        textAlign = TextAlign.Center
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(80.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 22.sp)
+                        .height(80.dp)
                 )
 
                 // Go! button
@@ -259,11 +279,23 @@ fun SearchForRoomScreen(navController: NavController) {
                         errorMessage = null
                         result = null
                     },
-                    placeholder = { Text("Search for a room") },
+                    placeholder = {
+                        Text(
+                            "Search for a room",
+                            fontSize = 20.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontSize = 22.sp,
+                        textAlign = TextAlign.Center
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(80.dp)
                 )
-
                 MyButton("Search") {
                     val room = roomDao.getRoomByName(roomName)
 
