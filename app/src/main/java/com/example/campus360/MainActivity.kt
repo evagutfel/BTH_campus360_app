@@ -48,6 +48,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 
+import androidx.compose.foundation.background //To use background
+import androidx.compose.material3.Icon //Icon
+import androidx.compose.foundation.layout.width //width
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.foundation.clickable
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +76,9 @@ class MainActivity : ComponentActivity() {
                     composable("path") {
                         PathScreen(navController)
                     }
+                    composable("pointsOfInterest") {
+                        PointsOfInterestScreen(navController)
+                    }
                 }
             }
         }
@@ -86,7 +95,7 @@ fun MyButton(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(100.dp),
+            .height(64.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color(0xFF006B5F),
             contentColor = Color.White
@@ -94,7 +103,9 @@ fun MyButton(
     ) {
         Text(
             text = text,
-            fontSize = 40.sp
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -125,7 +136,7 @@ fun HomeScreen(navController: NavController) {
                 painter = painterResource(R.drawable.campus360_logo),
                 contentDescription = "Campus360 logo",
                 modifier = Modifier
-                    .align(Alignment.Center)
+                    .align(BiasAlignment(0f, -0.35f))
                     .size(220.dp)
                     .alpha(0.7f),
                 contentScale = ContentScale.Fit
@@ -134,7 +145,8 @@ fun HomeScreen(navController: NavController) {
             // Search buttons
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter),
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 MyButton("Search for room") {
@@ -143,6 +155,10 @@ fun HomeScreen(navController: NavController) {
 
                 MyButton("Choose a path") {
                     navController.navigate("path")
+                }
+
+                MyButton("Points of Interest") {
+                    navController.navigate("pointsOfInterest")
                 }
             }
         }
@@ -360,6 +376,109 @@ fun InfoRow(label: String, value: String) {
             text = value,
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+fun PointsOfInterestScreen(navController: NavController) {
+    Scaffold(
+        topBar = {
+            Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF006B5F))) {
+                Text(
+                    text = "Campus360",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(painterResource(android.R.drawable.btn_star_big_on), contentDescription = null, tint = Color(0xFF006B5F))
+                        Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
+                    }
+                    Icon(painterResource(android.R.drawable.ic_menu_gallery), contentDescription = null, tint = Color.Gray)
+                    Icon(painterResource(android.R.drawable.ic_menu_preferences), contentDescription = null, tint = Color.Gray)
+                }
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        ) {
+            // Back button
+            Button(
+                onClick = { navController.popBackStack() },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                modifier = Modifier.padding(bottom = 24.dp)
+            ) {
+                Text("Back", fontSize = 18.sp)
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                POIListItem(R.drawable.reception_icon, "Reception"){ /*What it would do if it's clicked*/}
+                POIListItem(R.drawable.erikson_icon, "Eriksson Lab"){}
+                POIListItem(R.drawable.coffe_icon, "Starbucks Machine"){}
+                POIListItem(R.drawable.cafeteria_icon, "Cafeteria"){}
+                POIListItem(R.drawable.library_icon, "Library"){}
+            }
+
+            // "+" button
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 20.dp, bottom = 16.dp)
+            ) {
+                Icon(
+                    painterResource(android.R.drawable.ic_input_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(45.dp),
+                    tint = Color(0xFF006B5F)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Button(
+                    onClick = { /* Action to do when pushed*/ },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
+                    modifier = Modifier.height(50.dp)
+                ) {
+                    Text("Point of Interest", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(50.dp),
+            tint = Color(0xFF006B5F)
+        )
+        Spacer(modifier = Modifier.width(25.dp))
+        Text(
+            text = name,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF006B5F)
         )
     }
 }
