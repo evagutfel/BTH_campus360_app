@@ -385,22 +385,44 @@ fun PointsOfInterestScreen(navController: NavController) {
     Scaffold(
         topBar = {
             Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF006B5F))) {
+
                 Text(
                     text = "Campus360",
                     color = Color.White,
                     fontSize = 20.sp,
                     modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally)
                 )
+
                 Row(
                     modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
+                    // Star icon for POI
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(painterResource(android.R.drawable.btn_star_big_on), contentDescription = null, tint = Color(0xFF006B5F))
+                        Icon(
+                            painter = painterResource(id = R.drawable.star_icon),
+                            contentDescription = "Favorites",
+                            tint = Color(0xFF006B5F),
+                            modifier = Modifier.size(35.dp)
+                        )
                         Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
                     }
-                    Icon(painterResource(android.R.drawable.ic_menu_gallery), contentDescription = null, tint = Color.Gray)
-                    Icon(painterResource(android.R.drawable.ic_menu_preferences), contentDescription = null, tint = Color.Gray)
+
+                    // Buildings icon
+                    Icon(
+                        painter = painterResource(id = R.drawable.build_icon),
+                        contentDescription = "Buildings",
+                        tint = Color.Gray,
+                        modifier = Modifier.size(45.dp)
+                    )
+
+                    // Settings icon
+                    Icon(
+                        painter = painterResource(id = R.drawable.settings_icon),
+                        contentDescription = "Settings",
+                        tint = Color.Gray,
+                        modifier = Modifier.size(55.dp)
+                    )
                 }
             }
         }
@@ -428,7 +450,7 @@ fun PointsOfInterestScreen(navController: NavController) {
             ) {
                 POIListItem(R.drawable.reception_icon, "Reception"){ /*What it would do if it's clicked*/}
                 POIListItem(R.drawable.erikson_icon, "Eriksson Lab"){}
-                POIListItem(R.drawable.coffe_icon, "Starbucks Machine"){}
+                POIListItem(R.drawable.starbucks_icon, "Starbucks Machine"){}
                 POIListItem(R.drawable.cafeteria_icon, "Cafeteria"){}
                 POIListItem(R.drawable.library_icon, "Library"){}
             }
