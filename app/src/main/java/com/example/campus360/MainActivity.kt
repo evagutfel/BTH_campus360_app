@@ -53,6 +53,7 @@ import androidx.compose.material3.Icon //Icon
 import androidx.compose.foundation.layout.width //width
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.tooling.preview.Preview
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -459,6 +460,7 @@ fun PointsOfInterestScreen(navController: NavController) {
 }
 
 @Composable
+
 fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
     Row(
         modifier = Modifier
