@@ -4,10 +4,7 @@ package com.example.campus360.data.map_logic
 //needs some test data, how should this data be stored [step 1]
 //for the sake of local testing
 import java.sql.DriverManager
-import java.sql.Connection
 import java.sql.ResultSet
-import java.sql.Statement
-
 
 
 //test table querying
@@ -17,9 +14,7 @@ import java.sql.Statement
 //[step 3] add POI and all icons
 //[step 4]add iconography to link to each POI
 
-
-
-class map_backend {
+class MapBackend {
     fun run(){
     val url = "jdbc:sqlite:C:/Users/cejm3/Documents/MappingBTH.gpkg"
     val connection = DriverManager.getConnection(url)
@@ -30,8 +25,15 @@ class map_backend {
         println(rs.getString("roomType"))
     }
 }}
+//LOGIC OF MAP NAVIGATION
+//POINT A TO POINT B
+//front end prompts user to enter point a
+//saving User's current location
 
+//User cannot travel through walls
+//User must enter and exit through doors
+//stairs vs lifts and ramps
 fun main(){
-    val obj = map_backend()
+    val obj = MapBackend()
     obj.run()
 }
