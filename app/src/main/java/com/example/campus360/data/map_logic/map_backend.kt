@@ -30,3 +30,8 @@ class map_backend {
         println(rs.getString("roomType"))
     }
 }}
+
+fun main(){
+    val obj = map_backend()
+    obj.run()
+}
