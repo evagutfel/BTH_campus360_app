@@ -39,13 +39,13 @@ Use
 [ ] for not implemented
 [x] for implemented.
 
-[ ] US1
+[x] US1
 
 [ ] US2
 
 [ ] US3
 
-[ ] US4
+[x] US4
 
 [ ] US5
 
