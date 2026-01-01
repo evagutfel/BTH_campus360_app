@@ -15,6 +15,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,21 +24,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-// import androidx.compose.ui.tooling.preview.Preview
 import com.example.campus360.ui.theme.Campus360Theme
 import androidx.compose.material3.Button
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.*
-// import kotlinx.coroutines.launch
-// import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-// import androidx.compose.foundation.layout.fillMaxHeight
-// import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-// import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -53,6 +49,10 @@ import androidx.compose.material3.Icon //Icon
 import androidx.compose.foundation.layout.width //width
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.example.campus360.data.viewmodel.NavigationViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel // Added for viewModel()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Campus360Theme {
                 val navController = rememberNavController()
+                val navigationViewModel: NavigationViewModel = viewModel()
 
                 NavHost(
                     navController = navController,
@@ -74,10 +75,23 @@ class MainActivity : ComponentActivity() {
                         SearchForRoomScreen(navController)
                     }
                     composable("path") {
-                        PathScreen(navController)
+                        PathScreen(navController,   navigationViewModel)
                     }
                     composable("pointsOfInterest") {
                         PointsOfInterestScreen(navController)
+                    }
+                    composable("navigationScreen") {
+                        val startRoom = navigationViewModel.startRoom
+                        val destinationRoom = navigationViewModel.destinationRoom
+
+                        // Safety check (should never fail if navigation is correct)
+                        if (startRoom != null && destinationRoom != null) {
+                            NavigationScreen(
+                                navController,
+                                startRoom,
+                                destinationRoom
+                            )
+                        }
                     }
                 }
             }
@@ -167,13 +181,19 @@ fun HomeScreen(navController: NavController) {
 
 
 @Composable
-fun PathScreen(navController: NavController) {
+fun PathScreen(navController: NavController, navigationViewModel: NavigationViewModel) {
+    val roomDao = remember { InMemoryRoomDao() }
+    val scope = rememberCoroutineScope() // Needed for launching coroutines on click
+
+    var pathErrorMessage by remember { mutableStateOf<String?>(null) }
+    var pathResult by remember { mutableStateOf<String?>(null) }
+
     var start by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color(0xFFF20EF)
+        containerColor = Color(0xFFF8F8F8) // Fixed color hex (was F20EF)
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -182,7 +202,6 @@ fun PathScreen(navController: NavController) {
                 .padding(30.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-
 
             Button(
                 onClick = { navController.popBackStack() },
@@ -194,7 +213,6 @@ fun PathScreen(navController: NavController) {
                 Text("Back", fontSize = 20.sp)
             }
 
-
             // Center content
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -204,7 +222,11 @@ fun PathScreen(navController: NavController) {
 
                 OutlinedTextField(
                     value = start,
-                    onValueChange = { start = it },
+                    onValueChange = {
+                        start = it
+                        pathErrorMessage = null
+                        pathResult = null
+                    },
                     placeholder = {
                         Text("Choose a start",
                             fontSize = 20.sp,
@@ -223,12 +245,16 @@ fun PathScreen(navController: NavController) {
 
                 OutlinedTextField(
                     value = destination,
-                    onValueChange = { destination = it },
+                    onValueChange = {
+                        destination = it
+                        pathErrorMessage = null
+                        pathResult = null
+                    },
                     placeholder = {
                         Text("Choose a destination",
-                        fontSize = 20.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                            fontSize = 20.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )},
                     singleLine = true,
                     textStyle = TextStyle(
@@ -240,9 +266,61 @@ fun PathScreen(navController: NavController) {
                         .height(80.dp)
                 )
 
-                // Go! button
                 MyButton("Go!") {
-                    // Implement A* later (or BFS maybe?)
+                    val startRoom = roomDao.getRoomByName(start)
+                    val destRoom = roomDao.getRoomByName(destination)
+
+                    when {
+                        startRoom == null && destRoom == null -> {
+                            pathResult = null
+                            pathErrorMessage = "Rooms \"$start\" and \"$destination\" don't exist"
+                        }
+                        startRoom == null -> {
+                            pathResult = null
+                            pathErrorMessage = "Room \"$start\" doesn't exist"
+                        }
+                        destRoom == null -> {
+                            pathResult = null
+                            pathErrorMessage = "Room \"$destination\" doesn't exist"
+                        }
+                        else -> {
+                            pathErrorMessage = null
+                            pathResult = "Path found from \"$start\" to \"$destination\"!"
+
+                            navigationViewModel.setRooms(startRoom, destRoom)
+
+                            // FIXED: Use CoroutineScope instead of LaunchedEffect here
+                            scope.launch {
+                                delay(1500)
+                                navController.navigate("navigationScreen")
+                            }
+                        }
+                    }
+                }
+
+                pathErrorMessage?.let {
+                    Text(text = it, color = Color.Red)
+                }
+
+                pathResult?.let { path ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFE0F2F1) // light teal
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "Path Found",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(text = path)
+                        }
+                    }
                 }
             }
 
@@ -251,7 +329,6 @@ fun PathScreen(navController: NavController) {
         }
     }
 }
-
 
 
 @Composable
@@ -351,6 +428,7 @@ fun SearchForRoomScreen(navController: NavController) {
                                 "Wheelchair accessible",
                                 if (room.wheelchairAccessible) "Yes" else "No"
                             )
+                            InfoRow("Size", room.size.toString())
                         }
                     }
                 }
@@ -379,18 +457,16 @@ fun InfoRow(label: String, value: String) {
         )
     }
 }
-// 1. Definimos un modelo simple para los favoritos (si no lo tienes)
 data class FavoritePOI(val name: String, val iconRes: Int)
 
 @Composable
 fun PointsOfInterestScreen(navController: NavController) {
     val roomDao = remember { InMemoryRoomDao() }
 
-    // 2. Estado de la lista de favoritos (Empezamos con los que ya tenías)
     val favorites = remember {
         mutableStateListOf(
             FavoritePOI("Reception", R.drawable.reception_icon),
-            FavoritePOI("Eriksson Lab", R.drawable.erikson_icon),
+            FavoritePOI("Ericsson Lab", R.drawable.erikson_icon),
             FavoritePOI("Starbucks Machine", R.drawable.starbucks_icon),
             FavoritePOI("Cafeteria", R.drawable.cafeteria_icon),
             FavoritePOI("Library", R.drawable.library_icon)
@@ -408,17 +484,24 @@ fun PointsOfInterestScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF006B5F))) {
+            Column(modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF006B5F))) {
 
                 Text(
                     text = "Campus360",
                     color = Color.White,
                     fontSize = 20.sp,
-                    modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally)
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .align(Alignment.CenterHorizontally)
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     // Star icon for POI
@@ -429,7 +512,10 @@ fun PointsOfInterestScreen(navController: NavController) {
                             tint = Color(0xFF006B5F),
                             modifier = Modifier.size(35.dp)
                         )
-                        Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
+                        Box(modifier = Modifier
+                            .width(40.dp)
+                            .height(2.dp)
+                            .background(Color(0xFF006B5F)))
                     }
 
                     // Buildings icon
@@ -556,8 +642,8 @@ fun PointsOfInterestScreen(navController: NavController) {
                                 selectedRoomName = null
                             },
                         modifier = Modifier
-                            .fillMaxWidth() // Hace que el botón tome todo el ancho inferior
-                            .height(56.dp)  // Altura estándar para botones de acción principal
+                            .fillMaxWidth()
+                            .height(56.dp)
                             .padding(top = 16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp)
@@ -569,7 +655,6 @@ fun PointsOfInterestScreen(navController: NavController) {
             } else {
                 // Searching screen
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Añadimos el botón de Back arriba del buscador para que sea idéntico a las otras pantallas
                     Button(
                         onClick = { isSearching = false },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
@@ -581,7 +666,9 @@ fun PointsOfInterestScreen(navController: NavController) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth().background(Color(0xFFEBEBEB)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFEBEBEB)),
                         placeholder = { Text("Search for a room...") },
                         trailingIcon = {
                             Icon(
@@ -608,10 +695,12 @@ fun PointsOfInterestScreen(navController: NavController) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
-                                    modifier = Modifier.size(30.dp).background(
-                                        Color(0xFFC8E6C9),
-                                        shape = androidx.compose.foundation.shape.CircleShape
-                                    ),
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .background(
+                                            Color(0xFFC8E6C9),
+                                            shape = androidx.compose.foundation.shape.CircleShape
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text("A", color = Color(0xFF4CAF50))
@@ -649,5 +738,103 @@ fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             color = Color(0xFF006B5F)
         )
+    }
+}
+
+@Composable
+fun NavigationScreen(
+    navController: NavController,
+    startRoom: Room,
+    destinationRoom: Room
+) {
+    Scaffold(
+        containerColor = Color(0xFFF8F8F8)
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(30.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            // Back button (Top Left)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { navController.popBackStack() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF006B5F),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Text("Back", fontSize = 20.sp)
+                }
+            }
+
+            Text(
+                text = "Navigation",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF006B5F),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            // Logic to check if buildings are the same
+            // Assuming the first character of the room name is the building code (e.g., 'H' in "H320")
+            val startBuilding = startRoom.name.firstOrNull()
+            val destBuilding = destinationRoom.name.firstOrNull()
+
+            if (startBuilding != null && startBuilding == destBuilding) {
+                // Same Building Logic
+                Text(
+                    text = "Navigating inside Building $startBuilding",
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f), // Fill remaining space
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        // TODO: LOAD FLOORPLAN IMAGE HERE
+                        // Example:
+                        // val imageRes = when(startBuilding) {
+                        //     'H' -> R.drawable.floorplan_h
+                        //     'J' -> R.drawable.floorplan_j
+                        //     else -> R.drawable.placeholder
+                        // }
+                        // Image(
+                        //     painter = painterResource(id = imageRes),
+                        //     contentDescription = "Floorplan for Building $startBuilding",
+                        //     modifier = Modifier.fillMaxSize(),
+                        //     contentScale = ContentScale.Fit
+                        // )
+
+                        Text("Floorplan for Building $startBuilding goes here")
+                    }
+                }
+            } else {
+                // Different Buildings Logic (Placeholder)
+                Text(
+                    text = "Route: ${startRoom.name} -> ${destinationRoom.name}",
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = "Outdoor navigation required between buildings.",
+                    fontSize = 18.sp,
+                    color = Color.Gray,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     }
 }
