@@ -379,14 +379,12 @@ fun InfoRow(label: String, value: String) {
         )
     }
 }
-// 1. Definimos un modelo simple para los favoritos (si no lo tienes)
 data class FavoritePOI(val name: String, val iconRes: Int)
 
 @Composable
 fun PointsOfInterestScreen(navController: NavController) {
     val roomDao = remember { InMemoryRoomDao() }
 
-    // 2. Estado de la lista de favoritos (Empezamos con los que ya tenías)
     val favorites = remember {
         mutableStateListOf(
             FavoritePOI("Reception", R.drawable.reception_icon),
@@ -400,6 +398,12 @@ fun PointsOfInterestScreen(navController: NavController) {
     var isSearching by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedRoomName by remember { mutableStateOf<String?>(null) }
+
+    var currentMode by remember { mutableStateOf("POI") } // "POI", "BUILDINGS", "FLOORS", "ROOM_LIST"
+    var selectedBuilding by remember { mutableStateOf("") }
+    var selectedFloor by remember { mutableStateOf("") }
+
+    var selectedRoomObject by remember { mutableStateOf<Room?>(null) }
 
     // Filtered list depending on what we write
     val filteredRooms = if (searchQuery.isEmpty()) emptyList()
@@ -422,23 +426,33 @@ fun PointsOfInterestScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     // Star icon for POI
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.star_icon),
-                            contentDescription = "Favorites",
-                            tint = Color(0xFF006B5F),
-                            modifier = Modifier.size(35.dp)
-                        )
-                        Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
-                    }
+                    Icon(
+                        painter = painterResource(id = R.drawable.star_icon),
+                        contentDescription = "Favorites",
+                        tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
+                        modifier = Modifier.size(35.dp).clickable {
+                            currentMode = "POI"
+                            isSearching = false // Cerramos buscador si cambiamos de modo
+                        }
+                    )
 
                     // Buildings icon
-                    Icon(
-                        painter = painterResource(id = R.drawable.build_icon),
-                        contentDescription = "Buildings",
-                        tint = Color.Gray,
-                        modifier = Modifier.size(45.dp)
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.build_icon),
+                            contentDescription = "Buildings",
+                            tint = if (currentMode != "POI") Color(0xFF006B5F) else Color.Gray,
+                            modifier = Modifier.size(45.dp).clickable {
+                                currentMode = "BUILDINGS"
+                                isSearching = false
+                                selectedBuilding = ""
+                                selectedFloor = ""
+                            }
+                        )
+                        if (currentMode != "POI") {
+                            Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
+                        }
+                    }
 
                     // Settings icon
                     Icon(
@@ -457,175 +471,228 @@ fun PointsOfInterestScreen(navController: NavController) {
                 .padding(innerPadding)
                 .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
-            if (!isSearching) {
-
-                //First POI screen:
-                // Back button
-                Button(
-                    onClick = {
-                        if (selectedRoomName != null) {
-                            // If there is a room selected, the back goes to the searching screen
-                            selectedRoomName = null
-                            isSearching = true
-                        } else {
-                            // If we are in the poi list, the back goes out of this screen
-                            navController.popBackStack()
+            //  BACK
+            Button(
+                onClick = {
+                    if (isSearching) isSearching = false
+                    else {
+                        when (currentMode) {
+                            "ROOM_DETAILS" -> currentMode = "ROOM_LIST"
+                            "ROOM_LIST" -> currentMode = "FLOORS"
+                            "FLOORS" -> currentMode = "BUILDINGS"
+                            "BUILDINGS" -> currentMode = "POI"
+                            else -> navController.popBackStack()
                         }
-                    },
+                    }
+                },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
                     modifier = Modifier.padding(bottom = 24.dp)
                 ) {
                     Text("Back", fontSize = 18.sp)
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    if (selectedRoomName != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(100.dp)
-                                .background(Color(0xFFEBEBEB))
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = selectedRoomName!!,
-                                fontSize = 48.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF006B5F)
-                            )
-                        }
-                    } else {
-                        // We draw the list going through the favorites state
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            favorites.forEach { poi ->
-                                POIListItem(
-                                    iconRes = poi.iconRes,
-                                    name = poi.name
-                                ) { /* Action when pushing a favorite */ }
-                            }
-                        }
-                    }
-                }
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // "+" button
-                if (selectedRoomName == null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 20.dp, bottom = 16.dp)
-                    ) {
-                        Icon(
-                            painterResource(android.R.drawable.ic_input_add),
-                            contentDescription = null,
-                            modifier = Modifier.size(45.dp),
-                            tint = Color(0xFF006B5F)
+                if (isSearching) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Search room...") }
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Button(
-                            onClick = { isSearching = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
-                            modifier = Modifier.height(50.dp)
-                        ) {
-                            Text(
-                                "Point of Interest",
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        Text(
+                            "X",
+                            Modifier.padding(start = 8.dp).clickable { isSearching = false; searchQuery = "" },
+                            fontSize = 24.sp, fontWeight = FontWeight.Bold
+                        )
                     }
-                }
-                // BACK and Add buttons
-                if (selectedRoomName != null) {
-                    Button(
-                            onClick = {
-                                // We add the selected room to the favorite list
-                                // We used an icon (star_icon) for the new rooms
-                                favorites.add(FavoritePOI(selectedRoomName!!, R.drawable.star_icon))
-
-                                // We clean the selection to go back to the normal list
-                                selectedRoomName = null
-                            },
-                        modifier = Modifier
-                            .fillMaxWidth() // Hace que el botón tome todo el ancho inferior
-                            .height(56.dp)  // Altura estándar para botones de acción principal
-                            .padding(top = 16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp)
-                    ) {
-                        Text("ADD", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-            } else {
-                // Searching screen
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    // Añadimos el botón de Back arriba del buscador para que sea idéntico a las otras pantallas
-                    Button(
-                        onClick = { isSearching = false },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    ) {
-                        Text("Back", fontSize = 18.sp)
-                    }
-
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth().background(Color(0xFFEBEBEB)),
-                        placeholder = { Text("Search for a room...") },
-                        trailingIcon = {
-                            Icon(
-                                painterResource(android.R.drawable.ic_menu_close_clear_cancel),
-                                contentDescription = null,
-                                modifier = Modifier.clickable { searchQuery = "" }
-                            )
-                        }
-                    )
-
-                    // Searching results
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column {
                         filteredRooms.forEach { room ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedRoomName = room.name
-                                        isSearching =
-                                            false // After choosing, we go back to POI first screen
-                                        searchQuery = ""
+                            Text(
+                                room.name,
+                                Modifier.fillMaxWidth().clickable {
+                                    selectedRoomName = room.name
+                                    isSearching = false
+                                    searchQuery = ""
+                                }.padding(16.dp)
+                            )
+                        }
+                    }
+                } else {
+                    when (currentMode) {
+                        "POI" -> {
+                            Column(modifier = Modifier.fillMaxSize()) { // Usamos fillMaxSize para controlar el espacio
+                                if (selectedRoomName != null) {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().height(100.dp).background(Color(0xFFEBEBEB)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(selectedRoomName!!, fontSize = 38.sp, fontWeight = FontWeight.Bold, color = Color(0xFF006B5F))
                                     }
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier.size(30.dp).background(
-                                        Color(0xFFC8E6C9),
-                                        shape = androidx.compose.foundation.shape.CircleShape
-                                    ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("A", color = Color(0xFF4CAF50))
+                                    Button(
+                                        onClick = {
+                                            favorites.add(FavoritePOI(selectedRoomName!!, R.drawable.star_icon))
+                                            selectedRoomName = null
+                                        },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F))
+                                    ) {
+                                        Text("ADD")
+                                    }
+                                } else {
+                                    androidx.compose.foundation.lazy.LazyColumn(
+                                        modifier = Modifier.weight(1f), // La lista ocupa el espacio disponible
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        items(favorites.size) { index ->
+                                            val poi = favorites[index]
+                                            POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
+                                        }
+
+                                        // "+" last on list
+
+                                        item {
+                                            Spacer(modifier = Modifier.height(20.dp))
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable { isSearching = true }
+                                                    .padding(bottom = 16.dp)
+                                            ) {
+                                                    Icon(
+                                                        painterResource(android.R.drawable.ic_input_add),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(45.dp),
+                                                        tint = Color(0xFF006B5F)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Button(
+                                                        onClick = { isSearching = true },
+                                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
+                                                        modifier = Modifier.height(50.dp)
+                                                    ) {
+                                                        Text(
+                                                            "Point of Interest",
+                                                            color = Color.White,
+                                                            fontSize = 18.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                            }
+                                        }
+                                    }
                                 }
-                                Spacer(Modifier.width(20.dp))
-                                Text(room.name, fontSize = 20.sp)
                             }
                         }
+
+                        "BUILDINGS" -> {
+                            Text("Select Building", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(10.dp))
+                            val buildings = listOf("H", "G", "J")
+                            buildings.forEach { bldg ->
+                                MyButton(text = bldg) {
+                                    selectedBuilding = bldg
+                                    currentMode = "FLOORS"
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
+
+                        "FLOORS" -> {
+                            Text("Select Floor", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(10.dp))
+                            listOf("1", "2", "3").forEach { floor ->
+                                MyButton(text = "Floor $floor") {
+                                    selectedFloor = floor
+                                    currentMode = "ROOM_LIST"
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
+
+                        "ROOM_LIST" -> {
+                            val prefix = "$selectedBuilding$selectedFloor"
+                            val rooms = roomDao.getAllRooms().filter { it.name.startsWith(prefix, ignoreCase = true) }
+
+                            Text("Rooms in $prefix", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            rooms.forEach { room ->
+                                Text(
+                                    room.name,
+                                    Modifier.fillMaxWidth().clickable {
+                                        selectedRoomObject = room
+                                        currentMode = "ROOM_DETAILS"
+                                    }.padding(16.dp),
+                                    fontSize = 20.sp
+                                )
+                            }
+                        }
+
+                        "ROOM_DETAILS" -> {
+                            selectedRoomObject?.let { room ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = Color(
+                                                0xFFE0F2F1
+                                            )
+                                        ),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                                    ) {
+                                        Column(modifier = Modifier.padding(24.dp)) {
+                                            Text(
+                                                text = room.name,
+                                                fontSize = 42.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF006B5F)
+                                            )
+                                            Spacer(modifier = Modifier.height(24.dp))
+
+                                            InfoRow("Building", room.building.toString())
+                                            InfoRow("Floor", room.floor.toString())
+                                            InfoRow(
+                                                "Wheelchair accessible",
+                                                if (room.wheelchairAccessible) "Yes" else "No"
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(32.dp))
+
+                                    // BUTTONS
+                                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        MyButton("Go!") {
+                                            //
+                                            navController.navigate("path")
+                                        }
+
+                                        MyButton("Add as POI") {
+                                            favorites.add(
+                                                FavoritePOI(
+                                                    room.name,
+                                                    R.drawable.star_icon
+                                                )
+                                            )
+                                            selectedRoomObject = null
+                                            currentMode = "POI"
+                                        }
+                                    }
+                                }
+                            }
+
+                        }
                     }
                 }
-            }
         }
     }
 }
+
 
 @Composable
 fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
