@@ -11,7 +11,7 @@ class InMemoryRoomDao : RoomDao {
     }
 
     private fun preloadRooms() {
-        addRoom(createRoom("H320", wheelchairAccessible = true, size = 'L'))
+        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L'))
         addRoom(createRoom("J1620", wheelchairAccessible = false, size = 'M'))
         addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S'))
     }
