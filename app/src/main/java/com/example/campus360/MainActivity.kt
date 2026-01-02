@@ -54,6 +54,12 @@ import androidx.compose.foundation.layout.width //width
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.clickable
 
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -171,88 +177,167 @@ fun PathScreen(navController: NavController) {
     var start by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
 
+    //For the mobility impairment and weather selectors
+    var isAccessible by remember { mutableStateOf(false) }
+    var avoidRain by remember { mutableStateOf(false) }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color(0xFFF20EF)
+        containerColor = Color(0xFFF8F8F8)
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(30.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 30.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-
-            Button(
-                onClick = { navController.popBackStack() },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF006B5F),
-                    contentColor = Color.White
-                )
-            ) {
-                Text("Back", fontSize = 20.sp)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { navController.popBackStack() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF006B5F),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Back", fontSize = 18.sp)
+                }
             }
 
+            Spacer(modifier = Modifier.height(30.dp))
 
             // Center content
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(40.dp)
             ) {
+                Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                    Text(
+                        "Where are you?",
+                        color = Color(0xFF006B5F),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp
+                    )
+                    OutlinedTextField(
+                        value = start,
+                        onValueChange = { start = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(70.dp),
+                        textStyle = TextStyle(
+                            fontSize = 26.sp,
+                            color = Color(0xFF006B5F),
+                            fontWeight = FontWeight.Bold
+                        ),
+                        placeholder = {
+                            Text(
+                                "Choose a start",
+                                fontSize = 22.sp,
+                                modifier = Modifier.alpha(0.5f)
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Next
+                        )
+                    )
+                }
 
-                OutlinedTextField(
-                    value = start,
-                    onValueChange = { start = it },
-                    placeholder = {
-                        Text("Choose a start",
-                            fontSize = 20.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )},
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(80.dp)
-                )
-
-                OutlinedTextField(
-                    value = destination,
-                    onValueChange = { destination = it },
-                    placeholder = {
-                        Text("Choose a destination",
-                        fontSize = 20.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                        )},
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(80.dp)
-                )
-
-                // Go! button
-                MyButton("Go!") {
-                    // Implement A* later (or BFS maybe?)
+                Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                    Text("Where are you going?", color = Color(0xFF006B5F), fontWeight = FontWeight.ExtraBold, fontSize = 30.sp)
+                    OutlinedTextField(
+                        value = destination,
+                        onValueChange = { destination = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(70.dp),
+                        textStyle = TextStyle(
+                            fontSize = 26.sp,
+                            color = Color(0xFF006B5F),
+                            fontWeight = FontWeight.Bold
+                        ),
+                        placeholder = {
+                            Text(
+                                "Choose a destination",
+                                fontSize = 22.sp,
+                                modifier = Modifier.alpha(0.5f)
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Done
+                        )
+                    )
                 }
             }
 
-            // Spacer
-            Box(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.weight(0.5f))
+
+            // (Accessibility y Weather)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Accesibility
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.wheelchair_icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(75.dp),
+                        tint = Color(0xFF006B5F)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Switch(
+                        checked = isAccessible,
+                        onCheckedChange = { isAccessible = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF006B5F),
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Color.Gray
+                        )
+                    )
+                }
+
+                //Weather
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.rain_icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(85.dp),
+                        tint = Color(0xFF006B5F)
+                    )
+                    Switch(
+                        checked = avoidRain,
+                        onCheckedChange = { avoidRain = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF006B5F),
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Color.Gray
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            //  Go
+            Button(
+                onClick = { /*  */ },
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(70.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(30.dp)
+            ) {
+                Text("Go!", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
-
-
 
 @Composable
 fun SearchForRoomScreen(navController: NavController) {
@@ -432,7 +517,7 @@ fun PointsOfInterestScreen(navController: NavController) {
                         tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
                         modifier = Modifier.size(35.dp).clickable {
                             currentMode = "POI"
-                            isSearching = false // Cerramos buscador si cambiamos de modo
+                            isSearching = false
                         }
                     )
 
@@ -522,7 +607,7 @@ fun PointsOfInterestScreen(navController: NavController) {
                 } else {
                     when (currentMode) {
                         "POI" -> {
-                            Column(modifier = Modifier.fillMaxSize()) { // Usamos fillMaxSize para controlar el espacio
+                            Column(modifier = Modifier.fillMaxSize()) {
                                 if (selectedRoomName != null) {
                                     Box(
                                         modifier = Modifier.fillMaxWidth().height(100.dp).background(Color(0xFFEBEBEB)),
@@ -542,12 +627,12 @@ fun PointsOfInterestScreen(navController: NavController) {
                                     }
                                 } else {
                                     androidx.compose.foundation.lazy.LazyColumn(
-                                        modifier = Modifier.weight(1f), // La lista ocupa el espacio disponible
+                                        modifier = Modifier.weight(1f), // The list ocupies the space available
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         items(favorites.size) { index ->
                                             val poi = favorites[index]
-                                            POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
+                                            POIListItem(poi.iconRes, poi.name) { /*  */ }
                                         }
 
                                         // "+" last on list
