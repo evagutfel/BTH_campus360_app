@@ -205,7 +205,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
     var start by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
 
-    var enforceAccessibility by remember { mutableStateOf(true) } // <-- Move here
+    var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
