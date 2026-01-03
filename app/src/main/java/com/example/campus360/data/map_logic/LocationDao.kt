@@ -2,13 +2,16 @@ package com.example.campus360.data.map_logic
 
 import com.example.campus360.data.map_logic.MapBackend
 import com.example.campus360.data.model.Location
+import com.example.campus360.data.model.Room
+import com.example.campus360.data.dao.RoomDAO
 //MapBackend extended?
 class LocationDao {
 
     private val locations = mutableListOf<Location>()
-
+    private val rooms = mutableListOf<Room>()
     init {
         preloadLocations()
+        preloadRooms()
     }
 
     private fun preloadLocations() {
@@ -47,6 +50,18 @@ class LocationDao {
             y = yCoordinate,
             floor = Floor
         )
+    }
+    fun pathFinding(location: String, destination: String)
+    {
+        //valid input
+        val loc = getLocationByName(location)
+        val dest = getLocationByName(destination)
+        while loc.x!=dest.x || loc.y!=dest.y||loc.floor!=dest.floor{
+        if (loc.x ==dest.x && loc.floor == dest.floor)
+        { if(loc.x > dest.x)
+        {"Turn left"}
+            else{"Turn Right"}
+        }}
     }
 //need to add override
      fun getAllLocations(): List<Location> = locations

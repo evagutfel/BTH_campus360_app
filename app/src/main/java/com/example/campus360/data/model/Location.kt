@@ -6,4 +6,5 @@ data class Location(
     val x: Int,
     val y: Int,
     val floor: Int,
+    val neighbours: MutableList<Int> = mutableListOf()
 )
