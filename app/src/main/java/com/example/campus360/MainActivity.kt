@@ -471,6 +471,7 @@ fun SearchForRoomScreen(navController: NavController) {
                                 if (room.wheelchairAccessible) "Yes" else "No"
                             )
                             InfoRow("Size", room.size.toString())
+                            InfoRow("Type", room.type.toString())
                         }
                     }
                 }
@@ -922,6 +923,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                             "Wheelchair accessible",
                                             if (room.wheelchairAccessible) "Yes" else "No"
                                         )
+                                        InfoRow("Size", room.size.toString())
                                         InfoRow("Type", room.type.toString())
                                     }
                                 }
