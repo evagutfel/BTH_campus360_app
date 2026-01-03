@@ -13,7 +13,7 @@ fun loadPdfAsBitmap(context: Context, assetName: String): Bitmap? {
     var currentPage: PdfRenderer.Page? = null
 
     return try {
-        // 1. Copy the asset to a temp file in the cache directory
+        // Copy the asset to a temp file in the cache directory
         // This bypasses compression issues with direct asset access
         val tempFile = File(context.cacheDir, "temp_render.pdf")
 
@@ -23,10 +23,10 @@ fun loadPdfAsBitmap(context: Context, assetName: String): Bitmap? {
             }
         }
 
-        // 2. Open the temp file
+        // Open the temp file
         fileDescriptor = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
 
-        // 3. Render the PDF
+        // Render the PDF
         pdfRenderer = PdfRenderer(fileDescriptor)
         currentPage = pdfRenderer.openPage(0)
 
