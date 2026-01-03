@@ -18,7 +18,7 @@ The app has a Model-View-ViewModel (MVVM) pattern to keep the code organized:
 - ViewModel (bridge): It connects the screen with the data. It remembers which rooms were selected so the information stays ready when changing screens. It receives navigation parameters (start and destination rooms) from the PathScreen via the setRooms() method and preserves this state for the NavigationScreen.
 - Model (data and logic): It contains the list of all rooms and the logic to find them. The InMemoryRoomDao handles room searching and data retrieval, managing the Room and POI domain objects.
 
-![Architecture Diagram](Images/architecture_diagram.png)
+![Architecture Diagram](Images/diagram.png)
 
 
 ## User Stories
