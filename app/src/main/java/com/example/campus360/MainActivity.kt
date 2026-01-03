@@ -1,11 +1,20 @@
 package com.example.campus360
 
+import android.graphics.Bitmap
 import android.os.Bundle
 import com.example.campus360.data.dao.InMemoryRoomDao
 import com.example.campus360.data.model.Room
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import com.example.campus360.utils.loadPdfAsBitmap
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +24,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,21 +33,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-// import androidx.compose.ui.tooling.preview.Preview
 import com.example.campus360.ui.theme.Campus360Theme
 import androidx.compose.material3.Button
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.*
-// import kotlinx.coroutines.launch
-// import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-// import androidx.compose.foundation.layout.fillMaxHeight
-// import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-// import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -49,11 +54,26 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 
 import androidx.compose.foundation.background //To use background
+import androidx.compose.foundation.border
 import androidx.compose.material3.Icon //Icon
 import androidx.compose.foundation.layout.width //width
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
+import com.example.campus360.data.viewmodel.NavigationViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.campus360.data.navigation.DirectionIcon
+import com.example.campus360.data.navigation.DirectionStep
+import com.example.campus360.data.navigation.PathInstructionBuilder
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +83,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Campus360Theme {
                 val navController = rememberNavController()
+                val navigationViewModel: NavigationViewModel = viewModel()
 
                 NavHost(
                     navController = navController,
@@ -75,10 +96,22 @@ class MainActivity : ComponentActivity() {
                         SearchForRoomScreen(navController)
                     }
                     composable("path") {
-                        PathScreen(navController)
+                        PathScreen(navController,   navigationViewModel)
                     }
                     composable("pointsOfInterest") {
                         PointsOfInterestScreen(navController)
+                    }
+                    composable("navigationScreen") {
+                        val startRoom = navigationViewModel.startRoom
+                        val destinationRoom = navigationViewModel.destinationRoom
+                        if (startRoom != null && destinationRoom != null) {
+                            NavigationScreen(
+                                navController,
+                                startRoom,
+                                destinationRoom,
+                                navigationViewModel
+                            )
+                        }
                     }
                 }
             }
@@ -168,13 +201,21 @@ fun HomeScreen(navController: NavController) {
 
 
 @Composable
-fun PathScreen(navController: NavController) {
+fun PathScreen(navController: NavController, navigationViewModel: NavigationViewModel) {
+    val roomDao = remember { InMemoryRoomDao() }
+    val scope = rememberCoroutineScope()
+
+    var pathErrorMessage by remember { mutableStateOf<String?>(null) }
+    var pathResult by remember { mutableStateOf<String?>(null) }
+
     var start by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
 
+    var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color(0xFFF20EF)
+        containerColor = Color(0xFFF8F8F8)
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -184,9 +225,9 @@ fun PathScreen(navController: NavController) {
             verticalArrangement = Arrangement.SpaceBetween
         ) {
 
-
             Button(
                 onClick = { navController.popBackStack() },
+                modifier = Modifier.testTag("backButton"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF006B5F),
                     contentColor = Color.White
@@ -195,28 +236,40 @@ fun PathScreen(navController: NavController) {
                 Text("Back", fontSize = 20.sp)
             }
 
-
-            // Center content
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Wheelchair-bound?", fontSize = 18.sp)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Switch(
+                        checked = enforceAccessibility,
+                        onCheckedChange = { enforceAccessibility = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.Gray,
+                            uncheckedThumbColor = Color.Gray
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedTextField(
                     value = start,
-                    onValueChange = { start = it },
-                    placeholder = {
-                        Text("Choose a start",
-                            fontSize = 20.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )},
+                    onValueChange = {
+                        start = it
+                        pathErrorMessage = null
+                        pathResult = null
+                    },
+                    placeholder = { Text("Choose a start", fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                     singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center
-                    ),
+                    textStyle = TextStyle(fontSize = 22.sp, textAlign = TextAlign.Center),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
@@ -224,26 +277,94 @@ fun PathScreen(navController: NavController) {
 
                 OutlinedTextField(
                     value = destination,
-                    onValueChange = { destination = it },
-                    placeholder = {
-                        Text("Choose a destination",
-                        fontSize = 20.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                        )},
+                    onValueChange = {
+                        destination = it
+                        pathErrorMessage = null
+                        pathResult = null
+                    },
+                    placeholder = { Text("Choose a destination", fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                     singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center
-                    ),
+                    textStyle = TextStyle(fontSize = 22.sp, textAlign = TextAlign.Center),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
                 )
 
-                // Go! button
                 MyButton("Go!") {
-                    // Implement A* later (or BFS maybe?)
+                    val startRoom = roomDao.getRoomByName(start)
+                    val destRoom = roomDao.getRoomByName(destination)
+
+                    when {
+                        startRoom == null && destRoom == null -> {
+                            pathResult = null
+                            pathErrorMessage = "Rooms \"$start\" and \"$destination\" don't exist"
+                        }
+                        startRoom == null -> {
+                            pathResult = null
+                            pathErrorMessage = "Room \"$start\" doesn't exist"
+                        }
+                        destRoom == null -> {
+                            pathResult = null
+                            pathErrorMessage = "Room \"$destination\" doesn't exist"
+                        }
+                        enforceAccessibility -> {
+                            val inaccessibleRooms = mutableListOf<String>()
+                            if (!startRoom.wheelchairAccessible) inaccessibleRooms.add(startRoom.name)
+                            if (!destRoom.wheelchairAccessible) inaccessibleRooms.add(destRoom.name)
+
+                            if (inaccessibleRooms.isNotEmpty()) {
+                                pathResult = null
+                                pathErrorMessage = "Room${if (inaccessibleRooms.size > 1) "s" else ""} ${inaccessibleRooms.joinToString(" and ")} not accessible by wheelchair"
+                                return@MyButton
+                            }
+
+                            pathErrorMessage = null
+                            pathResult = "Path found from \"$start\" to \"$destination\"!"
+                            navigationViewModel.setRooms(startRoom, destRoom)
+
+                            scope.launch {
+                                delay(1500)
+                                navController.navigate("navigationScreen")
+                            }
+                        }
+                        else -> {
+                            pathErrorMessage = null
+                            pathResult = "Path found from \"$start\" to \"$destination\"!"
+
+                            navigationViewModel.setRooms(startRoom, destRoom)
+                            navigationViewModel.isWheelchairBound = enforceAccessibility
+
+                            scope.launch {
+                                delay(1500)
+                                navController.navigate("navigationScreen")
+                            }
+                        }
+                    }
+                }
+
+                pathErrorMessage?.let {
+                    Text(text = it, color = Color.Red)
+                }
+
+                pathResult?.let { path ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFE0F2F1) // light teal
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "Path Found",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(text = path)
+                        }
+                    }
                 }
             }
 
@@ -252,7 +373,6 @@ fun PathScreen(navController: NavController) {
         }
     }
 }
-
 
 
 @Composable
@@ -271,7 +391,6 @@ fun SearchForRoomScreen(navController: NavController) {
             verticalArrangement = Arrangement.SpaceBetween
         ) {
 
-            // Back button (top)
             Button(
                 onClick = { navController.popBackStack() },
                 colors = ButtonDefaults.buttonColors(
@@ -282,7 +401,6 @@ fun SearchForRoomScreen(navController: NavController) {
                 Text("Back", fontSize = 20.sp)
             }
 
-            // Center content
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -352,6 +470,7 @@ fun SearchForRoomScreen(navController: NavController) {
                                 "Wheelchair accessible",
                                 if (room.wheelchairAccessible) "Yes" else "No"
                             )
+                            InfoRow("Size", room.size.toString())
                         }
                     }
                 }
@@ -380,28 +499,102 @@ fun InfoRow(label: String, value: String) {
         )
     }
 }
+data class FavoritePOI(val name: String, val iconRes: Int)
 
 @Composable
 fun PointsOfInterestScreen(navController: NavController) {
+    val roomDao = remember { InMemoryRoomDao() }
+
+    val favorites = remember {
+        mutableStateListOf(
+            FavoritePOI("Reception", R.drawable.reception_icon),
+            FavoritePOI("Ericsson Lab", R.drawable.erikson_icon),
+            FavoritePOI("Starbucks Machine", R.drawable.starbucks_icon),
+            FavoritePOI("Cafeteria", R.drawable.cafeteria_icon),
+            FavoritePOI("Library", R.drawable.library_icon)
+        )
+    }
+
+    var isSearching by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedRoomName by remember { mutableStateOf<String?>(null) }
+
+    var currentMode by remember { mutableStateOf("POI") } // "POI", "BUILDINGS", "FLOORS", "ROOM_LIST"
+    var selectedBuilding by remember { mutableStateOf("") }
+    var selectedFloor by remember { mutableStateOf("") }
+
+    var selectedRoomObject by remember { mutableStateOf<Room?>(null) }
+
+    // Filtered list depending on what we write
+    val filteredRooms = if (searchQuery.isEmpty()) emptyList()
+    else roomDao.getAllRooms().filter { it.name.contains(searchQuery, ignoreCase = true) }
+
+
     Scaffold(
         topBar = {
-            Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF006B5F))) {
+            Column(modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF006B5F))) {
+
                 Text(
                     text = "Campus360",
                     color = Color.White,
                     fontSize = 20.sp,
-                    modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally)
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .align(Alignment.CenterHorizontally)
                 )
+
                 Row(
-                    modifier = Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
+                    // Star icon for POI
+                    Icon(
+                        painter = painterResource(id = R.drawable.star_icon),
+                        contentDescription = "Favorites",
+                        tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
+                        modifier = Modifier
+                            .size(35.dp)
+                            .clickable {
+                                currentMode = "POI"
+                                isSearching = false // Cerramos buscador si cambiamos de modo
+                            }
+                    )
+
+                    // Buildings icon
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(painterResource(android.R.drawable.btn_star_big_on), contentDescription = null, tint = Color(0xFF006B5F))
-                        Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
+                        Icon(
+                            painter = painterResource(id = R.drawable.build_icon),
+                            contentDescription = "Buildings",
+                            tint = if (currentMode != "POI") Color(0xFF006B5F) else Color.Gray,
+                            modifier = Modifier
+                                .size(45.dp)
+                                .clickable {
+                                    currentMode = "BUILDINGS"
+                                    isSearching = false
+                                    selectedBuilding = ""
+                                    selectedFloor = ""
+                                }
+                        )
+                        if (currentMode != "POI") {
+                            Box(modifier = Modifier
+                                .width(40.dp)
+                                .height(2.dp)
+                                .background(Color(0xFF006B5F)))
+                        }
                     }
-                    Icon(painterResource(android.R.drawable.ic_menu_gallery), contentDescription = null, tint = Color.Gray)
-                    Icon(painterResource(android.R.drawable.ic_menu_preferences), contentDescription = null, tint = Color.Gray)
+
+                    // Settings icon
+                    Icon(
+                        painter = painterResource(id = R.drawable.settings_icon),
+                        contentDescription = "Settings",
+                        tint = Color.Gray,
+                        modifier = Modifier.size(55.dp)
+                    )
                 }
             }
         }
@@ -412,55 +605,243 @@ fun PointsOfInterestScreen(navController: NavController) {
                 .padding(innerPadding)
                 .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
-            // Back button
+            //  BACK
             Button(
-                onClick = { navController.popBackStack() },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
-                modifier = Modifier.padding(bottom = 24.dp)
-            ) {
-                Text("Back", fontSize = 18.sp)
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.SpaceEvenly
-            ) {
-                POIListItem(R.drawable.reception_icon, "Reception"){ /*What it would do if it's clicked*/}
-                POIListItem(R.drawable.erikson_icon, "Eriksson Lab"){}
-                POIListItem(R.drawable.coffe_icon, "Starbucks Machine"){}
-                POIListItem(R.drawable.cafeteria_icon, "Cafeteria"){}
-                POIListItem(R.drawable.library_icon, "Library"){}
-            }
-
-            // "+" button
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 20.dp, bottom = 16.dp)
-            ) {
-                Icon(
-                    painterResource(android.R.drawable.ic_input_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(45.dp),
-                    tint = Color(0xFF006B5F)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Button(
-                    onClick = { /* Action to do when pushed*/ },
+                onClick = {
+                    if (isSearching) isSearching = false
+                    else {
+                        when (currentMode) {
+                            "ROOM_DETAILS" -> currentMode = "ROOM_LIST"
+                            "ROOM_LIST" -> currentMode = "FLOORS"
+                            "FLOORS" -> currentMode = "BUILDINGS"
+                            "BUILDINGS" -> currentMode = "POI"
+                            else -> navController.popBackStack()
+                        }
+                    }
+                },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
-                    modifier = Modifier.height(50.dp)
+                    modifier = Modifier.padding(bottom = 24.dp)
                 ) {
-                    Text("Point of Interest", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Back", fontSize = 18.sp)
                 }
-            }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (isSearching) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Search room...") }
+                        )
+                        Text(
+                            "X",
+                            Modifier
+                                .padding(start = 8.dp)
+                                .clickable { isSearching = false; searchQuery = "" },
+                            fontSize = 24.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column {
+                        filteredRooms.forEach { room ->
+                            Text(
+                                room.name,
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedRoomName = room.name
+                                        isSearching = false
+                                        searchQuery = ""
+                                    }
+                                    .padding(16.dp)
+                            )
+                        }
+                    }
+                } else {
+                    when (currentMode) {
+                        "POI" -> {
+                            Column(modifier = Modifier.fillMaxSize()) { // Usamos fillMaxSize para controlar el espacio
+                                if (selectedRoomName != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(100.dp)
+                                            .background(Color(0xFFEBEBEB)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(selectedRoomName!!, fontSize = 38.sp, fontWeight = FontWeight.Bold, color = Color(0xFF006B5F))
+                                    }
+                                    Button(
+                                        onClick = {
+                                            favorites.add(FavoritePOI(selectedRoomName!!, R.drawable.star_icon))
+                                            selectedRoomName = null
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F))
+                                    ) {
+                                        Text("ADD")
+                                    }
+                                } else {
+                                    androidx.compose.foundation.lazy.LazyColumn(
+                                        modifier = Modifier.weight(1f), // La lista ocupa el espacio disponible
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        items(favorites.size) { index ->
+                                            val poi = favorites[index]
+                                            POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
+                                        }
+
+                                        // "+" last on list
+
+                                        item {
+                                            Spacer(modifier = Modifier.height(20.dp))
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable { isSearching = true }
+                                                    .padding(bottom = 16.dp)
+                                            ) {
+                                                    Icon(
+                                                        painterResource(android.R.drawable.ic_input_add),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(45.dp),
+                                                        tint = Color(0xFF006B5F)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Button(
+                                                        onClick = { isSearching = true },
+                                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(25.dp),
+                                                        modifier = Modifier.height(50.dp)
+                                                    ) {
+                                                        Text(
+                                                            "Point of Interest",
+                                                            color = Color.White,
+                                                            fontSize = 18.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        "BUILDINGS" -> {
+                            Text("Select Building", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(10.dp))
+                            val buildings = listOf("H", "G", "J")
+                            buildings.forEach { bldg ->
+                                MyButton(text = bldg) {
+                                    selectedBuilding = bldg
+                                    currentMode = "FLOORS"
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
+
+                        "FLOORS" -> {
+                            Text("Select Floor", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(10.dp))
+                            listOf("1", "2", "3").forEach { floor ->
+                                MyButton(text = "Floor $floor") {
+                                    selectedFloor = floor
+                                    currentMode = "ROOM_LIST"
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
+
+                        "ROOM_LIST" -> {
+                            val prefix = "$selectedBuilding$selectedFloor"
+                            val rooms = roomDao.getAllRooms().filter { it.name.startsWith(prefix, ignoreCase = true) }
+
+                            Text("Rooms in $prefix", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            rooms.forEach { room ->
+                                Text(
+                                    room.name,
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedRoomObject = room
+                                            currentMode = "ROOM_DETAILS"
+                                        }
+                                        .padding(16.dp),
+                                    fontSize = 20.sp
+                                )
+                            }
+                        }
+
+                        "ROOM_DETAILS" -> {
+                            selectedRoomObject?.let { room ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = Color(
+                                                0xFFE0F2F1
+                                            )
+                                        ),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                                    ) {
+                                        Column(modifier = Modifier.padding(24.dp)) {
+                                            Text(
+                                                text = room.name,
+                                                fontSize = 42.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF006B5F)
+                                            )
+                                            Spacer(modifier = Modifier.height(24.dp))
+
+                                            InfoRow("Building", room.building.toString())
+                                            InfoRow("Floor", room.floor.toString())
+                                            InfoRow(
+                                                "Wheelchair accessible",
+                                                if (room.wheelchairAccessible) "Yes" else "No"
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(32.dp))
+
+                                    // BUTTONS
+                                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        MyButton("Go!") {
+                                            //
+                                            navController.navigate("path")
+                                        }
+
+                                        MyButton("Add as POI") {
+                                            favorites.add(
+                                                FavoritePOI(
+                                                    room.name,
+                                                    R.drawable.star_icon
+                                                )
+                                            )
+                                            selectedRoomObject = null
+                                            currentMode = "POI"
+                                        }
+                                    }
+                                }
+                            }
+
+                        }
+                    }
+                }
         }
     }
 }
 
-@Composable
 
+@Composable
 fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
     Row(
         modifier = Modifier
@@ -482,5 +863,286 @@ fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             color = Color(0xFF006B5F)
         )
+    }
+}
+
+@Composable
+fun NavigationScreen(
+    navController: NavController,
+    startRoom: Room,
+    destinationRoom: Room,
+    navigationViewModel: NavigationViewModel // Added param
+) {
+    val context = LocalContext.current
+
+    val floorplanKeys = remember(startRoom, destinationRoom) {
+        buildList {
+            val startKey = floorplanKeyFromRoom(startRoom)
+            add(startKey)
+
+            val destKey = floorplanKeyFromRoom(destinationRoom)
+            if (destKey != startKey) {
+                add(destKey)
+            }
+        }
+    }
+
+    val bitmaps = remember(floorplanKeys) {
+        floorplanKeys.mapNotNull { key ->
+            val fileName = "${key.building}${key.floor}.pdf"
+            loadPdfAsBitmap(context, fileName)
+        }
+    }
+
+    var currentIndex by remember { mutableStateOf(0) }
+
+    val startBuilding = startRoom.name.firstOrNull()
+    val destBuilding = destinationRoom.name.firstOrNull()
+    val sameBuilding = startBuilding != null && startBuilding == destBuilding
+
+    // Build instructions
+    val instructions = remember {
+        PathInstructionBuilder.build(
+            startRoom,
+            destinationRoom,
+            navigationViewModel.isWheelchairBound
+        )
+    }
+
+    Scaffold(
+        containerColor = Color(0xFFF8F8F8)
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(30.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+
+            // BACK BUTTON
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { navController.popBackStack() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF006B5F),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Text("Back", fontSize = 20.sp)
+                }
+            }
+
+            Text(
+                text = "Navigation",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF006B5F),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            // FLOORPLAN CARD
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                if (bitmaps.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                        ) {
+                            ZoomableImage(
+                                bitmap = bitmaps[currentIndex],
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        if (bitmaps.size > 1) {
+                            Button(
+                                onClick = {
+                                    currentIndex = (currentIndex + 1) % bitmaps.size
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF006B5F),
+                                    contentColor = Color.White
+                                )
+                            ) {
+                                Text("Next Floor")
+                            }
+                        }
+                    }
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No floorplan found in assets.")
+                    }
+                }
+            }
+
+            // Footer with Instructions
+            NavigationFooter(steps = instructions)
+        }
+    }
+}
+
+
+
+private data class FloorplanKey(val building: Char, val floor: Int)
+
+private fun floorplanKeyFromRoom(room: Room): FloorplanKey {
+    return FloorplanKey(room.building, room.floor)
+}
+
+@Composable
+fun ZoomableImage(
+    bitmap: Bitmap,
+    modifier: Modifier = Modifier
+) {
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+
+    Box(modifier = modifier.clipToBounds()) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Floorplan",
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale,
+                    translationX = offset.x,
+                    translationY = offset.y
+                )
+                .transformable(state = rememberTransformableState { zoomChange, panChange, _ ->
+                    scale = (scale * zoomChange).coerceIn(1f, 5f) // Limit zoom between 1x and 5x
+                    val extraWidth = (scale - 1) * 1000 // Approximate width
+                    val extraHeight = (scale - 1) * 1000 // Approximate height
+
+                    offset += panChange
+                }),
+            contentScale = ContentScale.Fit
+        )
+
+        if (scale > 1f || offset != Offset.Zero) {
+            Button(
+                onClick = {
+                    // Reset to defaults
+                    scale = 1f
+                    offset = Offset.Zero
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF006B5F).copy(alpha = 0.8f),
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd) // Position in bottom-right corner
+                    .padding(16.dp),
+                shape = CircleShape
+            ) {
+                Text("Reset")
+            }
+        }
+    }
+}
+
+@Composable
+fun NavigationFooter(
+    steps: List<DirectionStep>,
+    modifier: Modifier = Modifier
+) {
+    val chunks = remember(steps) { steps.chunked(3) }
+    var index by remember { mutableStateOf(0) }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(96.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+
+            // ◀ Previous
+            IconButton(
+                onClick = { if (index > 0) index-- },
+                enabled = index > 0
+            ) {
+                Icon(Icons.Default.ArrowBack, contentDescription = null)
+            }
+
+            // Icons
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                chunks.getOrNull(index)?.forEach { step ->
+                    DirectionIconItem(step)
+                }
+            }
+
+            // ▶ Next
+            IconButton(
+                onClick = { if (index < chunks.lastIndex) index++ },
+                enabled = index < chunks.lastIndex
+            ) {
+                Icon(Icons.Default.ArrowForward, contentDescription = null)
+            }
+        }
+    }
+}
+
+
+@Composable
+fun DirectionIconItem(step: DirectionStep) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .size(72.dp)
+            .border(
+                width = 2.dp,
+                color = Color(0xFF006B5F),
+                shape = RoundedCornerShape(12.dp)
+            )
+            .padding(8.dp)
+    ) {
+        Icon(
+            imageVector = when (step.icon) {
+                DirectionIcon.WALK -> Icons.Filled.DirectionsWalk
+                DirectionIcon.TURN_LEFT -> Icons.Filled.TurnLeft
+                DirectionIcon.TURN_RIGHT -> Icons.Filled.TurnRight
+                DirectionIcon.ENTER_BUILDING -> Icons.Filled.Domain
+                DirectionIcon.STAIRS -> Icons.Filled.Stairs
+                DirectionIcon.ELEVATOR -> Icons.Filled.Elevator
+                DirectionIcon.CORRIDOR -> Icons.Filled.Dehaze
+                DirectionIcon.ARRIVAL -> Icons.Filled.Place
+            },
+            contentDescription = null,
+            tint = Color(0xFF006B5F),
+            modifier = Modifier.size(32.dp)
+        )
+
+
+        step.value?.let {
+            Text(it.toString(), fontSize = 12.sp)
+        }
+
+        step.building?.let {
+            Text(it.toString(), fontSize = 12.sp)
+        }
     }
 }

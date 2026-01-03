@@ -11,14 +11,15 @@ class InMemoryRoomDao : RoomDao {
     }
 
     private fun preloadRooms() {
-        addRoom(createRoom("H320", wheelchairAccessible = true))
-        addRoom(createRoom("J1620", wheelchairAccessible = false))
-        addRoom(createRoom("G323", wheelchairAccessible = true))
+        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L'))
+        addRoom(createRoom("J1620", wheelchairAccessible = false, size = 'M'))
+        addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S'))
     }
 
     private fun createRoom(
         roomCode: String,
-        wheelchairAccessible: Boolean
+        wheelchairAccessible: Boolean,
+        size: Char
     ): Room {
         val building = roomCode.first()
         val floor = roomCode[1].digitToInt()
@@ -27,7 +28,8 @@ class InMemoryRoomDao : RoomDao {
             name = roomCode,
             building = building,
             floor = floor,
-            wheelchairAccessible = wheelchairAccessible
+            wheelchairAccessible = wheelchairAccessible,
+            size = size
         )
     }
 
