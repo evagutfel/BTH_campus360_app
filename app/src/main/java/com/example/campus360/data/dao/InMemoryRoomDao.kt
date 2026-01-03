@@ -32,7 +32,7 @@ class InMemoryRoomDao : RoomDao {
             floor = floor,
             wheelchairAccessible = wheelchairAccessible,
             size = size,
-            location = Loc
+            locationId = Loc
         )
     }
 

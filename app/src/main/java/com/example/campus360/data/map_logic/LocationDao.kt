@@ -38,16 +38,16 @@ class LocationDao {
         Stairs.neighbours.addAll(listOf(H323.ID, Lift.ID))
         Lift.neighbours.add(Stairs.ID)
 
-        addLocation(H321)
-        addLocation(H322)
-        addLocation(H323)
-        addLocation(H330)
+       // addLocation(H321)
+       // addLocation(H322)
+        // addLocation(H323)
+        /*addLocation(H330)
         addLocation(Toilet1)
         addLocation(Toilet2)
         addLocation(Toilet3)
         addLocation(DisabledToilet)
         addLocation(Stairs)
-        addLocation(Lift)
+        addLocation(Lift)*/
         listOf(H320, H321, H322, H323, H330, Toilet1, Toilet2, Toilet3, DisabledToilet, Stairs, Lift).forEach { addLocation(it)}
     }
 

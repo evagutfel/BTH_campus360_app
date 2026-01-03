@@ -58,7 +58,8 @@ class RoomDaoTest {
             building = 'K',
             floor = 1,
             wheelchairAccessible = true,
-            size = 'M'
+            size = 'M',
+            locationId = 4
         )
 
         roomDao.addRoom(newRoom)
@@ -95,7 +96,7 @@ class RoomDaoTest {
         // val floor = roomCode[1].digitToInt()
 
         // Test case 1: Standard 3 digit room
-        val room1 = Room("C405", 'C', 4, true, 'M')
+        val room1 = Room("C405", 'C', 4, true, 'M',5)
         roomDao.addRoom(room1)
         val savedRoom1 = roomDao.getRoomByName("C405")
 
@@ -106,7 +107,7 @@ class RoomDaoTest {
         // NOTE: Your current logic takes index[1] as the floor.
         // So for "J1620", it will take '1' as the floor.
         // This test ensures that logic holds true (even if the logic itself might need changing later).
-        val room2 = Room("J1620", 'J', 1, false, 'S') // Assuming index 1 is floor
+        val room2 = Room("J1620", 'J', 1, false, 'S',6) // Assuming index 1 is floor
         roomDao.addRoom(room2)
         val savedRoom2 = roomDao.getRoomByName("J1620")
 
