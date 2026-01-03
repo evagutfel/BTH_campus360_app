@@ -3,12 +3,11 @@ package com.example.campus360.data.map_logic
 import com.example.campus360.data.map_logic.MapBackend
 import com.example.campus360.data.model.Location
 import com.example.campus360.data.model.Room
-import com.example.campus360.data.dao.RoomDAO
+//import com.example.campus360.data.dao.RoomDAO
 //MapBackend extended?
 class LocationDao {
 
     private val locations = mutableListOf<Location>()
-    private val rooms = mutableListOf<Room>()
     init {
         preloadLocations()
        //need to do preloadRooms()

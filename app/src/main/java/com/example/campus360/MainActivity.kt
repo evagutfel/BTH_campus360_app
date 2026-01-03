@@ -470,7 +470,7 @@ fun SearchForRoomScreen(navController: NavController) {
                                 "Wheelchair accessible",
                                 if (room.wheelchairAccessible) "Yes" else "No"
                             )
-                            InfoRow("Size", room.size.toString())
+                                    //InfoRow("Size", room.size.toString())
                         }
                     }
                 }

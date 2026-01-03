@@ -5,5 +5,6 @@ data class Room(
     val building: Char,
     val floor: Int,
     val wheelchairAccessible: Boolean,
-    val location: Location
+    val size: Char,
+    val locationId: Int
 )
