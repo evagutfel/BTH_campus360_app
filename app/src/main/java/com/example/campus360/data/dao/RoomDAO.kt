@@ -13,4 +13,6 @@ interface RoomDao {
     fun getRoomsInBuilding(building: Char): List<Room>
 
     fun getWheelchairAccessibleRooms(): List<Room>
+
+    fun getRoomsByType(type: String): List<Room>
 }

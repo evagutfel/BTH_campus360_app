@@ -9,10 +9,8 @@ import com.example.campus360.data.model.Room
 class NavigationViewModel : ViewModel() {
 
     var startRoom by mutableStateOf<Room?>(null)
-        private set
 
     var destinationRoom by mutableStateOf<Room?>(null)
-        private set
 
     var isWheelchairBound by mutableStateOf(false)
 
