@@ -61,12 +61,19 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import com.example.campus360.data.viewmodel.NavigationViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel // Added for viewModel()
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.campus360.data.navigation.DirectionIcon
+import com.example.campus360.data.navigation.DirectionStep
+import com.example.campus360.data.navigation.PathInstructionBuilder
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,13 +104,12 @@ class MainActivity : ComponentActivity() {
                     composable("navigationScreen") {
                         val startRoom = navigationViewModel.startRoom
                         val destinationRoom = navigationViewModel.destinationRoom
-
-                        // Safety check (should never fail if navigation is correct)
                         if (startRoom != null && destinationRoom != null) {
                             NavigationScreen(
                                 navController,
                                 startRoom,
-                                destinationRoom
+                                destinationRoom,
+                                navigationViewModel
                             )
                         }
                     }
@@ -221,6 +227,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
 
             Button(
                 onClick = { navController.popBackStack() },
+                modifier = Modifier.testTag("backButton"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF006B5F),
                     contentColor = Color.White
@@ -234,7 +241,6 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                // --- Switch for wheelchair accessibility ---
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
@@ -254,7 +260,6 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // --- Start TextField ---
                 OutlinedTextField(
                     value = start,
                     onValueChange = {
@@ -265,10 +270,11 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     placeholder = { Text("Choose a start", fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                     singleLine = true,
                     textStyle = TextStyle(fontSize = 22.sp, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth().height(80.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp)
                 )
 
-                // --- Destination TextField ---
                 OutlinedTextField(
                     value = destination,
                     onValueChange = {
@@ -279,10 +285,11 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     placeholder = { Text("Choose a destination", fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                     singleLine = true,
                     textStyle = TextStyle(fontSize = 22.sp, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth().height(80.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp)
                 )
 
-                // Go! button
                 MyButton("Go!") {
                     val startRoom = roomDao.getRoomByName(start)
                     val destRoom = roomDao.getRoomByName(destination)
@@ -321,13 +328,12 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                             }
                         }
                         else -> {
-                            // Accessibility not enforced
                             pathErrorMessage = null
                             pathResult = "Path found from \"$start\" to \"$destination\"!"
 
                             navigationViewModel.setRooms(startRoom, destRoom)
+                            navigationViewModel.isWheelchairBound = enforceAccessibility
 
-                            // FIXED: Use CoroutineScope instead of LaunchedEffect here
                             scope.launch {
                                 delay(1500)
                                 navController.navigate("navigationScreen")
@@ -385,7 +391,6 @@ fun SearchForRoomScreen(navController: NavController) {
             verticalArrangement = Arrangement.SpaceBetween
         ) {
 
-            // Back button (top)
             Button(
                 onClick = { navController.popBackStack() },
                 colors = ButtonDefaults.buttonColors(
@@ -396,7 +401,6 @@ fun SearchForRoomScreen(navController: NavController) {
                 Text("Back", fontSize = 20.sp)
             }
 
-            // Center content
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -553,10 +557,12 @@ fun PointsOfInterestScreen(navController: NavController) {
                         painter = painterResource(id = R.drawable.star_icon),
                         contentDescription = "Favorites",
                         tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
-                        modifier = Modifier.size(35.dp).clickable {
-                            currentMode = "POI"
-                            isSearching = false // Cerramos buscador si cambiamos de modo
-                        }
+                        modifier = Modifier
+                            .size(35.dp)
+                            .clickable {
+                                currentMode = "POI"
+                                isSearching = false // Cerramos buscador si cambiamos de modo
+                            }
                     )
 
                     // Buildings icon
@@ -565,15 +571,20 @@ fun PointsOfInterestScreen(navController: NavController) {
                             painter = painterResource(id = R.drawable.build_icon),
                             contentDescription = "Buildings",
                             tint = if (currentMode != "POI") Color(0xFF006B5F) else Color.Gray,
-                            modifier = Modifier.size(45.dp).clickable {
-                                currentMode = "BUILDINGS"
-                                isSearching = false
-                                selectedBuilding = ""
-                                selectedFloor = ""
-                            }
+                            modifier = Modifier
+                                .size(45.dp)
+                                .clickable {
+                                    currentMode = "BUILDINGS"
+                                    isSearching = false
+                                    selectedBuilding = ""
+                                    selectedFloor = ""
+                                }
                         )
                         if (currentMode != "POI") {
-                            Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color(0xFF006B5F)))
+                            Box(modifier = Modifier
+                                .width(40.dp)
+                                .height(2.dp)
+                                .background(Color(0xFF006B5F)))
                         }
                     }
 
@@ -626,7 +637,9 @@ fun PointsOfInterestScreen(navController: NavController) {
                         )
                         Text(
                             "X",
-                            Modifier.padding(start = 8.dp).clickable { isSearching = false; searchQuery = "" },
+                            Modifier
+                                .padding(start = 8.dp)
+                                .clickable { isSearching = false; searchQuery = "" },
                             fontSize = 24.sp, fontWeight = FontWeight.Bold
                         )
                     }
@@ -634,11 +647,14 @@ fun PointsOfInterestScreen(navController: NavController) {
                         filteredRooms.forEach { room ->
                             Text(
                                 room.name,
-                                Modifier.fillMaxWidth().clickable {
-                                    selectedRoomName = room.name
-                                    isSearching = false
-                                    searchQuery = ""
-                                }.padding(16.dp)
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedRoomName = room.name
+                                        isSearching = false
+                                        searchQuery = ""
+                                    }
+                                    .padding(16.dp)
                             )
                         }
                     }
@@ -648,7 +664,10 @@ fun PointsOfInterestScreen(navController: NavController) {
                             Column(modifier = Modifier.fillMaxSize()) { // Usamos fillMaxSize para controlar el espacio
                                 if (selectedRoomName != null) {
                                     Box(
-                                        modifier = Modifier.fillMaxWidth().height(100.dp).background(Color(0xFFEBEBEB)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(100.dp)
+                                            .background(Color(0xFFEBEBEB)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(selectedRoomName!!, fontSize = 38.sp, fontWeight = FontWeight.Bold, color = Color(0xFF006B5F))
@@ -658,7 +677,9 @@ fun PointsOfInterestScreen(navController: NavController) {
                                             favorites.add(FavoritePOI(selectedRoomName!!, R.drawable.star_icon))
                                             selectedRoomName = null
                                         },
-                                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 16.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F))
                                     ) {
                                         Text("ADD")
@@ -746,10 +767,13 @@ fun PointsOfInterestScreen(navController: NavController) {
                             rooms.forEach { room ->
                                 Text(
                                     room.name,
-                                    Modifier.fillMaxWidth().clickable {
-                                        selectedRoomObject = room
-                                        currentMode = "ROOM_DETAILS"
-                                    }.padding(16.dp),
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedRoomObject = room
+                                            currentMode = "ROOM_DETAILS"
+                                        }
+                                        .padding(16.dp),
                                     fontSize = 20.sp
                                 )
                             }
@@ -846,11 +870,10 @@ fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
 fun NavigationScreen(
     navController: NavController,
     startRoom: Room,
-    destinationRoom: Room
+    destinationRoom: Room,
+    navigationViewModel: NavigationViewModel // Added param
 ) {
     val context = LocalContext.current
-
-    // -------- FLOORPLAN LOGIC (ALWAYS RUNS) --------
 
     val floorplanKeys = remember(startRoom, destinationRoom) {
         buildList {
@@ -873,13 +896,18 @@ fun NavigationScreen(
 
     var currentIndex by remember { mutableStateOf(0) }
 
-    // -------- BUILDING LOGIC (TEXT ONLY) --------
-
     val startBuilding = startRoom.name.firstOrNull()
     val destBuilding = destinationRoom.name.firstOrNull()
     val sameBuilding = startBuilding != null && startBuilding == destBuilding
 
-    // -------- UI --------
+    // Build instructions
+    val instructions = remember {
+        PathInstructionBuilder.build(
+            startRoom,
+            destinationRoom,
+            navigationViewModel.isWheelchairBound
+        )
+    }
 
     Scaffold(
         containerColor = Color(0xFFF8F8F8)
@@ -906,25 +934,12 @@ fun NavigationScreen(
                 }
             }
 
-            // TITLE
             Text(
                 text = "Navigation",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF006B5F),
                 modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            // INFO TEXT
-            Text(
-                text = if (sameBuilding) {
-                    "Indoor navigation in Building $startBuilding"
-                } else {
-                    "Indoor + outdoor navigation required"
-                },
-                fontSize = 18.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
             )
 
             // FLOORPLAN CARD
@@ -937,15 +952,11 @@ fun NavigationScreen(
             ) {
                 if (bitmaps.isNotEmpty()) {
                     Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        // IMAGE AREA
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
-                                .padding(12.dp)
                         ) {
                             ZoomableImage(
                                 bitmap = bitmaps[currentIndex],
@@ -953,12 +964,10 @@ fun NavigationScreen(
                             )
                         }
 
-                        // NEXT BUTTON
                         if (bitmaps.size > 1) {
                             Button(
                                 onClick = {
-                                    currentIndex =
-                                        (currentIndex + 1) % bitmaps.size
+                                    currentIndex = (currentIndex + 1) % bitmaps.size
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -968,22 +977,19 @@ fun NavigationScreen(
                                     contentColor = Color.White
                                 )
                             ) {
-                                Text("Next")
+                                Text("Next Floor")
                             }
                         }
                     }
                 } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("No floorplan found in assets.")
                     }
                 }
             }
-            NavigationFooter(
-                modifier = Modifier.padding(top = 12.dp)
-            )
+
+            // Footer with Instructions
+            NavigationFooter(steps = instructions)
         }
     }
 }
@@ -1050,47 +1056,93 @@ fun ZoomableImage(
 
 @Composable
 fun NavigationFooter(
+    steps: List<DirectionStep>,
     modifier: Modifier = Modifier
 ) {
+    val chunks = remember(steps) { steps.chunked(3) }
+    var index by remember { mutableStateOf(0) }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .height(80.dp),
+            .height(96.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            FooterPlaceholder()
-            FooterPlaceholder()
-            FooterPlaceholder()
+
+            // ◀ Previous
+            IconButton(
+                onClick = { if (index > 0) index-- },
+                enabled = index > 0
+            ) {
+                Icon(Icons.Default.ArrowBack, contentDescription = null)
+            }
+
+            // Icons
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                chunks.getOrNull(index)?.forEach { step ->
+                    DirectionIconItem(step)
+                }
+            }
+
+            // ▶ Next
+            IconButton(
+                onClick = { if (index < chunks.lastIndex) index++ },
+                enabled = index < chunks.lastIndex
+            ) {
+                Icon(Icons.Default.ArrowForward, contentDescription = null)
+            }
         }
     }
 }
 
+
 @Composable
-private fun FooterPlaceholder() {
-    Box(
+fun DirectionIconItem(step: DirectionStep) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .size(72.dp)
             .border(
                 width = 2.dp,
                 color = Color(0xFF006B5F),
                 shape = RoundedCornerShape(12.dp)
-            ),
-        contentAlignment = Alignment.Center
+            )
+            .padding(8.dp)
     ) {
-        Text(
-            text = "Placeholder",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color(0xFF006B5F),
-            textAlign = TextAlign.Center
+        Icon(
+            imageVector = when (step.icon) {
+                DirectionIcon.WALK -> Icons.Filled.DirectionsWalk
+                DirectionIcon.TURN_LEFT -> Icons.Filled.TurnLeft
+                DirectionIcon.TURN_RIGHT -> Icons.Filled.TurnRight
+                DirectionIcon.ENTER_BUILDING -> Icons.Filled.Domain
+                DirectionIcon.STAIRS -> Icons.Filled.Stairs
+                DirectionIcon.ELEVATOR -> Icons.Filled.Elevator
+                DirectionIcon.CORRIDOR -> Icons.Filled.Dehaze
+                DirectionIcon.ARRIVAL -> Icons.Filled.Place
+            },
+            contentDescription = null,
+            tint = Color(0xFF006B5F),
+            modifier = Modifier.size(32.dp)
         )
+
+
+        step.value?.let {
+            Text(it.toString(), fontSize = 12.sp)
+        }
+
+        step.building?.let {
+            Text(it.toString(), fontSize = 12.sp)
+        }
     }
 }

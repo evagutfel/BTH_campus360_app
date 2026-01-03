@@ -14,6 +14,8 @@ class NavigationViewModel : ViewModel() {
     var destinationRoom by mutableStateOf<Room?>(null)
         private set
 
+    var isWheelchairBound by mutableStateOf(false)
+
     fun setRooms(start: Room, destination: Room) {
         startRoom = start
         destinationRoom = destination
