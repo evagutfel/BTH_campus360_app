@@ -49,6 +49,7 @@ class LocationDao {
         addLocation(DisabledToilet)
         addLocation(Stairs)
         addLocation(Lift)
+        listOf(H320, H321, H322, H323, H330, Toilet1, Toilet2, Toilet3, DisabledToilet, Stairs, Lift).forEach { addLocation(it)}
     }
 
     private fun createLocation(
@@ -73,18 +74,38 @@ class LocationDao {
             floor = Floor
         )
     }
-    fun pathFinding(location: String, destination: String)
-    {
-        //valid input
-        val loc = getLocationByName(location)
-        val dest = getLocationByName(destination)
-        while loc.x!=dest.x || loc.y!=dest.y||loc.floor!=dest.floor{
-        if (loc.x ==dest.x && loc.floor == dest.floor)
-        { if(loc.x > dest.x)
-        {"Turn left"}
-            else{"Turn Right"}
+    fun pathFinding(location: String, destination: String):List<Location>{
+        val start = getLocationByName(location) ?: return emptyList()
+        val end = getLocationByName(destination)?: return emptyList()
+
+        val queue = ArrayDeque<Location>()
+        val from = mutableMapOf<Int, Int?>()
+
+        queue.add(start)
+        from[start.ID]=null
+
+        while (queue.isNotEmpty())
+        {val current = queue.removeFirst()
+         if (current.ID==end.ID)break
+
+        for(neighbourID in current.neighbours){
+            if(!from.containsKey(neighbourID))
+            {from[neighbourID]=current.ID
+            queue.add(getAllLocations().first{it.ID == neighbourID})}
         }}
-    }
+        val path = mutableListOf<Location>()
+        var currentID: Int? = end.ID
+        while(currentID !=null){
+            val loc = getAllLocations().first{it.ID == currentID}
+            path.add(loc)
+            currentID = from[currentID]
+        }
+        return path.reversed()
+        }
+
+
+        //valid input
+
 //need to add override
      fun getAllLocations(): List<Location> = locations
 
