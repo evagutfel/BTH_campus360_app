@@ -71,9 +71,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import com.example.campus360.data.viewmodel.NavigationViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.navArgument
 import com.example.campus360.data.navigation.DirectionIcon
 import com.example.campus360.data.navigation.DirectionStep
 import com.example.campus360.data.navigation.PathInstructionBuilder
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +99,17 @@ class MainActivity : ComponentActivity() {
                     composable("searchForRoom") {
                         SearchForRoomScreen(navController)
                     }
+                    /*composable(
+                        route = "map/{roomName}",
+                        arguments = listOf(navArgument("roomName") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        val roomName=""
+                        roomName = backStackEntry.arguments?.getString("roomName")
+                        if (roomName != null) {
+                            NavigationScreen(navController,startRoom="", destinationRoom=roomName)
+                        }}*/
+
+
                     composable("path") {
                         PathScreen(navController,   navigationViewModel)
                     }
@@ -400,6 +415,8 @@ fun SearchForRoomScreen(navController: NavController) {
             ) {
                 Text("Back", fontSize = 20.sp)
             }
+            Spacer(modifier = Modifier.height(16.dp))
+
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -474,7 +491,20 @@ fun SearchForRoomScreen(navController: NavController) {
                             InfoRow("Type", room.type.toString())
                         }
                     }
+                    Button(
+                        onClick = {
+                            navController.navigate("map/${room.name}")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF006B5F),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Go", fontSize = 20.sp)
+                    }
                 }
+
             }
 
             Box(modifier = Modifier.height(1.dp))

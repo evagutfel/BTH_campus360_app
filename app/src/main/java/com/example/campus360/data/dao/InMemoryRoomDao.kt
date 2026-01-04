@@ -12,15 +12,16 @@ class InMemoryRoomDao : RoomDao {
     }
 
     private fun preloadRooms() {
-        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L',1))
-        addRoom(createRoom("J1620", wheelchairAccessible = false, size = 'M',17))
-        addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S',18))
+        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L',"Lecture Hall",1))
+        addRoom(createRoom("J1620", wheelchairAccessible = false, size = 'M',"Classroom",17))
+        addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S',"Toilet",18))
     }
 
     private fun createRoom(
         roomCode: String,
         wheelchairAccessible: Boolean,
         size: Char,
+        type:String,
         Loc: Int
     ): Room {
         val building = roomCode.first()
@@ -32,6 +33,7 @@ class InMemoryRoomDao : RoomDao {
             floor = floor,
             wheelchairAccessible = wheelchairAccessible,
             size = size,
+            type = type,
             locationId = Loc
         )
     }
@@ -43,6 +45,9 @@ class InMemoryRoomDao : RoomDao {
 
     override fun addRoom(room: Room) {
         rooms.add(room)
+    }
+    override fun getRoomsByType(type: String): List<Room> {
+        return rooms.filter { it.size.toString().equals(type, ignoreCase = true) }
     }
 
     override fun getRoomsInBuilding(building: Char): List<Room> =
