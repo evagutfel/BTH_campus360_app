@@ -74,7 +74,8 @@ Now you can install the APK on your Android device.
 ```sh
 ./gradlew test --rerun-tasks
 ```
-
+Running UI tests requires API33 or below, otherwise conflicts occur within, so UI tests are being
+run on a PIXEL5, API33
 ### Run
 
 1. Start an Android emulator.
