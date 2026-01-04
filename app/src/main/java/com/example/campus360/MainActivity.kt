@@ -277,6 +277,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
+                        .testTag("startRoomFieldPath")
                 )
 
                 OutlinedTextField(
@@ -292,9 +293,11 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
+                        .testTag("destinationRoomFieldPath")
+
                 )
 
-                MyButton("Go!") {
+                MyButton("Go!", modifier=Modifier.testTag("goButtonPath")) {
                     val startRoom = roomDao.getRoomByName(start)
                     val destRoom = roomDao.getRoomByName(destination)
 
@@ -400,7 +403,7 @@ fun SearchForRoomScreen(navController: NavController) {
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF006B5F),
                     contentColor = Color.White
-                )
+                ),modifier = Modifier.testTag("backButtonSearch")
             ) {
                 Text("Back", fontSize = 20.sp)
             }
@@ -424,6 +427,7 @@ fun SearchForRoomScreen(navController: NavController) {
                             fontSize = 20.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
+                                .testTag("roomInputSearch")
                         )
                     },
                     singleLine = true,
@@ -435,7 +439,7 @@ fun SearchForRoomScreen(navController: NavController) {
                         .fillMaxWidth()
                         .height(80.dp)
                 )
-                MyButton("Search") {
+                MyButton("Search",modifier=Modidfier.testTag("searchButtonSearch")) {
                     val room = roomDao.getRoomByName(roomName)
 
                     if (room == null) {
