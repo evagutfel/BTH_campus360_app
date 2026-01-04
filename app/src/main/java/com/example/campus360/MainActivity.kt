@@ -662,7 +662,12 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                             "ROOM_LIST" -> currentMode = "FLOORS"
                             "FLOORS" -> currentMode = "BUILDINGS"
                             "BUILDINGS" -> currentMode = "BUILDING_OPTIONS"
-                            "SETTINGS","POI", "BUILDING_OPTIONS" -> currentMode = "HUB"
+                            "SETTINGS","POI", "BUILDING_OPTIONS" -> {
+                                // We clean the data so next time they search it's empty
+                                navigationViewModel.startRoom = null
+                                navigationViewModel.destinationRoom = null
+                                currentMode = "HUB"
+                            }
                             else -> navController.popBackStack()
                         }
                     }
