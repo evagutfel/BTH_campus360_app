@@ -991,36 +991,74 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
 
                     "HUB" -> {
                         Column(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Top
                         ) {
                             Text(
                                 "What are you looking for?",
-                                fontSize = 28.sp,
+                                fontSize = 26.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF006B5F),
-                                modifier = Modifier.padding(bottom = 40.dp)
+                                modifier = Modifier.padding(bottom = 40.dp, top = 20.dp)
                             )
 
                             // POI
-                            MyButton(text = "Points of Interest") {
-                                currentMode = "POI"
+                            Button(
+                                onClick = { currentMode = "POI" },
+                                modifier = Modifier.fillMaxWidth().height(65.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(28.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Points of Interest", fontSize = 20.sp)
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
 
                             // Filtering by building and floor or by type of room
-                            MyButton(text = "Filter Rooms") {
-                                currentMode = "BUILDING_OPTIONS"
+                            Button(
+                                onClick = { currentMode = "BUILDING_OPTIONS" },
+                                modifier = Modifier.fillMaxWidth().height(65.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon (painter = painterResource(id = R.drawable.build_icon), contentDescription = null, modifier = Modifier.size(28.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Filter Rooms", fontSize = 20.sp)
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
 
                             // Settings
-                            MyButton(text = "Settings") {
-                                // Here we could change to "SETTINGS"
-                                currentMode = "SETTINGS"
+                            Button(
+                                onClick = { currentMode = "SETTINGS" },
+                                modifier = Modifier.fillMaxWidth().height(65.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(28.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Settings", fontSize = 20.sp)
+                                }
                             }
                         }
                     }
