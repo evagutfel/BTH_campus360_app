@@ -191,7 +191,7 @@ fun HomeScreen(navController: NavController) {
                     navController.navigate("path")
                 }
 
-                MyButton("Points of Interest") {
+                MyButton("Explore campus") {
                     navController.navigate("pointsOfInterest")
                 }
             }
@@ -211,7 +211,6 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
     var start by remember { mutableStateOf(navigationViewModel.startRoom?.name ?: "") }
     var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
 
-    var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -248,11 +247,16 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                 ) {
                     Text("Wheelchair-bound?", fontSize = 18.sp)
                     Spacer(modifier = Modifier.width(12.dp))
+
                     Switch(
-                        checked = enforceAccessibility,
-                        onCheckedChange = { enforceAccessibility = it },
+                        checked = navigationViewModel.isWheelchairBound,
+
+                        onCheckedChange = { newValue ->
+                            navigationViewModel.isWheelchairBound = newValue
+                        },
+
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.Gray,
+                            checkedThumbColor = Color(0xFF006B5F),
                             uncheckedThumbColor = Color.Gray
                         )
                     )
@@ -290,6 +294,19 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                         .height(80.dp)
                 )
 
+                fun confirmPathAndNavigate(startRoom: Room, destRoom: Room) {
+                    pathErrorMessage = null
+                    pathResult = "Path found from \"${startRoom.name}\" to \"${destRoom.name}\"!"
+
+
+                    navigationViewModel.setRooms(startRoom, destRoom)
+
+                    scope.launch {
+                        delay(1500)
+                        navController.navigate("navigationScreen")
+                    }
+                }
+
                 MyButton("Go!") {
                     val startRoom = roomDao.getRoomByName(start)
                     val destRoom = roomDao.getRoomByName(destination)
@@ -307,7 +324,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                             pathResult = null
                             pathErrorMessage = "Room \"$destination\" doesn't exist"
                         }
-                        enforceAccessibility -> {
+                        navigationViewModel.isWheelchairBound -> {
                             val inaccessibleRooms = mutableListOf<String>()
                             if (!startRoom.wheelchairAccessible) inaccessibleRooms.add(startRoom.name)
                             if (!destRoom.wheelchairAccessible) inaccessibleRooms.add(destRoom.name)
@@ -318,26 +335,13 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                                 return@MyButton
                             }
 
-                            pathErrorMessage = null
-                            pathResult = "Path found from \"$start\" to \"$destination\"!"
-                            navigationViewModel.setRooms(startRoom, destRoom)
-
-                            scope.launch {
-                                delay(1500)
-                                navController.navigate("navigationScreen")
-                            }
+                            // If wheelchair active and rooms accesibles
+                            confirmPathAndNavigate(startRoom, destRoom)
                         }
+
                         else -> {
-                            pathErrorMessage = null
-                            pathResult = "Path found from \"$start\" to \"$destination\"!"
-
-                            navigationViewModel.setRooms(startRoom, destRoom)
-                            navigationViewModel.isWheelchairBound = enforceAccessibility
-
-                            scope.launch {
-                                delay(1500)
-                                navController.navigate("navigationScreen")
-                            }
+                            // If wheelchair NOT active, normal:
+                            confirmPathAndNavigate(startRoom, destRoom)
                         }
                     }
                 }
@@ -520,7 +524,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
     var searchQuery by remember { mutableStateOf("") }
     var selectedRoomName by remember { mutableStateOf<String?>(null) }
 
-    var currentMode by remember { mutableStateOf("POI") } // "POI", "BUILDINGS", "FLOORS", "ROOM_LIST"
+    var currentMode by remember { mutableStateOf("HUB") }// "POI", "BUILDINGS", "FLOORS", "ROOM_LIST", "SETTINGS"
     var selectedBuilding by remember { mutableStateOf("") }
     var selectedFloor by remember { mutableStateOf("") }
 
@@ -554,27 +558,41 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                         .fillMaxWidth()
                         .background(Color.White)
                         .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Star icon for POI
-                    Icon(
-                        painter = painterResource(id = R.drawable.star_icon),
-                        contentDescription = "Favorites",
-                        tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
-                        modifier = Modifier
-                            .size(35.dp)
-                            .clickable {
-                                currentMode = "POI"
-                                isSearching = false // Cerramos buscador si cambiamos de modo
-                            }
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.star_icon),
+                            contentDescription = "Favorites",
+                            tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
+                            modifier = Modifier
+                                .size(35.dp)
+                                .clickable {
+                                    currentMode = "POI"
+                                    isSearching = false
+                                }
+                        )
+                        if (currentMode == "POI") {
+                            Box(
+                                modifier = Modifier
+                                    .width(40.dp)
+                                    .height(1.dp)
+                                    .background(Color(0xFF006B5F))
+                            )
+                        }
+                        else {
+                            Spacer(modifier = Modifier.height(2.dp))
+                        }
+                    }
 
                     // Buildings icon
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             painter = painterResource(id = R.drawable.build_icon),
                             contentDescription = "Buildings",
-                            tint = if (currentMode != "POI") Color(0xFF006B5F) else Color.Gray,
+                            tint = if (currentMode == "BUILDING_OPTIONS" ) Color(0xFF006B5F) else Color.Gray,
                             modifier = Modifier
                                 .size(45.dp)
                                 .clickable {
@@ -584,7 +602,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                     selectedFloor = ""
                                 }
                         )
-                        if (currentMode != "POI") {
+                        if (currentMode == "BUILDING_OPTIONS") {
                             Box(
                                 modifier = Modifier
                                     .width(40.dp)
@@ -595,12 +613,28 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                     }
 
                     // Settings icon
-                    Icon(
-                        painter = painterResource(id = R.drawable.settings_icon),
-                        contentDescription = "Settings",
-                        tint = Color.Gray,
-                        modifier = Modifier.size(55.dp)
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.settings_icon),
+                            contentDescription = "Settings",
+
+                            tint = if (currentMode == "SETTINGS") Color(0xFF006B5F) else Color.Gray,
+                            modifier = Modifier
+                                .size(55.dp)
+                                .clickable {
+                                    currentMode = "SETTINGS"
+                                }
+                        )
+
+                        if (currentMode == "SETTINGS") {
+                            Box(
+                                modifier = Modifier
+                                    .width(40.dp)
+                                    .height(2.dp)
+                                    .background(Color(0xFF006B5F))
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -611,15 +645,14 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                 .padding(innerPadding)
                 .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
-            //  BACK
+            //  BACK button
             Button(
                 onClick = {
                     if (isSearching) isSearching = false
                     else {
                         when (currentMode) {
 
-                            "SELECT_TYPE" -> currentMode =
-                                "BUILDING_OPTIONS" // If they are choosing type, it goes back to the options of filtering
+                            "SELECT_TYPE" -> currentMode = "BUILDING_OPTIONS" // If they are choosing type, it goes back to the options of filtering
                             "ROOM_DETAILS" -> {
                                 if (selectedType.isNotEmpty()) currentMode = "ROOM_LIST_BY_TYPE"
                                 else currentMode = "ROOM_LIST"
@@ -629,7 +662,12 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                             "ROOM_LIST" -> currentMode = "FLOORS"
                             "FLOORS" -> currentMode = "BUILDINGS"
                             "BUILDINGS" -> currentMode = "BUILDING_OPTIONS"
-                            "BUILDING_OPTIONS" -> currentMode = "POI"
+                            "SETTINGS","POI", "BUILDING_OPTIONS" -> {
+                                // We clean the data so next time they search it's empty
+                                navigationViewModel.startRoom = null
+                                navigationViewModel.destinationRoom = null
+                                currentMode = "HUB"
+                            }
                             else -> navController.popBackStack()
                         }
                     }
@@ -957,6 +995,121 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                     currentMode = "POI"
                                 }
                             }
+                        }
+                    }
+
+                    "HUB" -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Top
+                        ) {
+                            Text(
+                                "What are you looking for?",
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF006B5F),
+                                modifier = Modifier.padding(bottom = 40.dp, top = 20.dp)
+                            )
+
+                            // POI
+                            Button(
+                                onClick = { currentMode = "POI" },
+                                modifier = Modifier.fillMaxWidth().height(65.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(28.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Points of Interest", fontSize = 20.sp)
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Filtering by building and floor or by type of room
+                            Button(
+                                onClick = { currentMode = "BUILDING_OPTIONS" },
+                                modifier = Modifier.fillMaxWidth().height(65.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon (painter = painterResource(id = R.drawable.build_icon), contentDescription = null, modifier = Modifier.size(28.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Filter Rooms", fontSize = 20.sp)
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Settings
+                            Button(
+                                onClick = { currentMode = "SETTINGS" },
+                                modifier = Modifier.fillMaxWidth().height(65.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(28.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Settings", fontSize = 20.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    "SETTINGS" -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "User Settings",
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF006B5F)
+                            )
+
+                            Spacer(modifier = Modifier.height(32.dp))
+
+                            //e.g. accesibility
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Wheelchair Mode", fontSize = 20.sp)
+                                Switch(
+                                    checked = navigationViewModel.isWheelchairBound,
+                                    onCheckedChange = { navigationViewModel.isWheelchairBound = it }, // Guarda en el ViewModel
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color(0xFF006B5F),
+                                        uncheckedThumbColor = Color.Gray
+                                    )
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(30.dp))
+
+                            Text(
+                                text = "More settings coming soon...",
+                                color = Color.Gray,
+                                fontSize = 20.sp
+                            )
                         }
                     }
 
