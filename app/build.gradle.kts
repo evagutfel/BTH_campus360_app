@@ -73,7 +73,21 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+   // implementation platform("androidx.compose:compose-bom:2024.09.00")
+   // androidTestImplementation platform("androidx.compose:compose-bom:2024.09.00")
+
+    // Compose libraries
+    implementation ("androidx.compose.ui:ui")
+    implementation ("androidx.compose.material3:material3")
+
+    // AndroidX JUnit extension
     androidTestImplementation ("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation ("androidx.test.espresso:espresso-core:3.5.1")
-    androidTestImplementation ("androidx.test.espresso:espresso-intents:3.5.1")
+
+    // Compose UI Test (version comes from BOM)
+    androidTestImplementation ("androidx.compose.ui:ui-test-junit4")
+    //androidTestImplementation ("androidx.test.ext:junit:1.1.5")
+    //androidTestImplementation ("androidx.compose.ui:ui-test-junit4:2.9.6")
+    //debugImplementation ("androidx.compose.ui:ui-test-manifest:2.9.6")
+
+
 }

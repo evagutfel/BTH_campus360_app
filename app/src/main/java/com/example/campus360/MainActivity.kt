@@ -74,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.campus360.data.navigation.DirectionIcon
 import com.example.campus360.data.navigation.DirectionStep
 import com.example.campus360.data.navigation.PathInstructionBuilder
+import androidx.compose.ui.platform.testTag
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,6 +124,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MyButton(
     text: String,
+    modifier: Modifier=Modifier,
     onClick: () -> Unit
 ) {
     Button(
@@ -163,6 +165,7 @@ fun HomeScreen(navController: NavController) {
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
+                    .testTag("home_title")
                     .align(Alignment.TopCenter)
                     .padding(top = 32.dp)
             )
@@ -183,7 +186,8 @@ fun HomeScreen(navController: NavController) {
                     .padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                MyButton("Search for room") {
+                MyButton("Search for room",modifier=Modifier.testTag("search_room_button")) {
+                    
                     navController.navigate("searchForRoom")
                 }
 
