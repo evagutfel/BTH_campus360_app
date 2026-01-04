@@ -191,7 +191,7 @@ fun HomeScreen(navController: NavController) {
                     navController.navigate("path")
                 }
 
-                MyButton("Points of Interest") {
+                MyButton("Explore campus") {
                     navController.navigate("pointsOfInterest")
                 }
             }
