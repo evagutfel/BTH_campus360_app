@@ -554,27 +554,41 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                         .fillMaxWidth()
                         .background(Color.White)
                         .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Star icon for POI
-                    Icon(
-                        painter = painterResource(id = R.drawable.star_icon),
-                        contentDescription = "Favorites",
-                        tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
-                        modifier = Modifier
-                            .size(35.dp)
-                            .clickable {
-                                currentMode = "POI"
-                                isSearching = false
-                            }
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.star_icon),
+                            contentDescription = "Favorites",
+                            tint = if (currentMode == "POI") Color(0xFF006B5F) else Color.Gray,
+                            modifier = Modifier
+                                .size(35.dp)
+                                .clickable {
+                                    currentMode = "POI"
+                                    isSearching = false
+                                }
+                        )
+                        if (currentMode == "POI") {
+                            Box(
+                                modifier = Modifier
+                                    .width(40.dp)
+                                    .height(1.dp)
+                                    .background(Color(0xFF006B5F))
+                            )
+                        }
+                        else {
+                            Spacer(modifier = Modifier.height(2.dp))
+                        }
+                    }
 
                     // Buildings icon
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             painter = painterResource(id = R.drawable.build_icon),
                             contentDescription = "Buildings",
-                            tint = if (currentMode != "POI" && currentMode != "HUB" && currentMode != "SETTINGS") Color(0xFF006B5F) else Color.Gray,
+                            tint = if (currentMode == "BUILDING_OPTIONS" ) Color(0xFF006B5F) else Color.Gray,
                             modifier = Modifier
                                 .size(45.dp)
                                 .clickable {
@@ -584,7 +598,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                     selectedFloor = ""
                                 }
                         )
-                        if (currentMode != "POI") {
+                        if (currentMode == "BUILDING_OPTIONS") {
                             Box(
                                 modifier = Modifier
                                     .width(40.dp)
@@ -600,15 +614,15 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                             painter = painterResource(id = R.drawable.settings_icon),
                             contentDescription = "Settings",
 
-                            tint = if (currentMode == "HUB" || currentMode == "SETTINGS") Color(0xFF006B5F) else Color.Gray,
+                            tint = if (currentMode == "SETTINGS") Color(0xFF006B5F) else Color.Gray,
                             modifier = Modifier
                                 .size(55.dp)
                                 .clickable {
-                                    currentMode = "HUB"
+                                    currentMode = "SETTINGS"
                                 }
                         )
 
-                        if (currentMode == "HUB" || currentMode == "SETTINGS") {
+                        if (currentMode == "SETTINGS") {
                             Box(
                                 modifier = Modifier
                                     .width(40.dp)
