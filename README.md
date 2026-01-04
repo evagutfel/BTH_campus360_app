@@ -9,13 +9,17 @@ as the quickest possible route the user can take to get from one place to anothe
 for everyone, from visitors to students, it´s function is appealing to anyone who finds themselves 
 lost in BTH.
 
-TODO: Add one or more screenshots of the app, when you finalized the UI.
-This will be completed in assignment 2.
+![Home page UI](HomeScreenUI.png)
+![Search for room UI](SearchForRoomUI.png)
 
 ## Architecture Overview
+The app has a Model-View-ViewModel (MVVM) pattern to keep the code organized:
+- View (User interface): Everything seen on the screen (how the app looks and reacts to changes). Composed of Jetpack Compose functions (e.g., PathScreen, HomeScreen). These components are responsible for the UI display and capturing user input.
+- ViewModel (bridge): It connects the screen with the data. It remembers which rooms were selected so the information stays ready when changing screens. It receives navigation parameters (start and destination rooms) from the PathScreen via the setRooms() method and preserves this state for the NavigationScreen.
+- Model (data and logic): It contains the list of all rooms and the logic to find them. The InMemoryRoomDao handles room searching and data retrieval, managing the Room and POI domain objects.
 
-TODO: Add simple diagram that explains the architecture.
-This will be completed in assignment 2.
+![Architecture Diagram](Images/diagram.png)
+
 
 ## User Stories
 
@@ -39,28 +43,31 @@ Use
 [ ] for not implemented
 [x] for implemented.
 
-[ ] US1
+[x] US1
 
 [ ] US2
 
-[ ] US3
+[x] US3 poorly but it is implemented
 
-[ ] US4
+[x] US4
 
-[ ] US5
+[x] US5
 
-[ ] US6
+[x] US6
 
 [ ] US7
 
-[ ] US8
+[x] US8
 
 ## How to Use
 
 ### Build
 
-TODO: Explain how the whole app can be build as an APK.
-This will be completed in next assignments.
+Open the project in Android studio.
+Go to Build -> Generate App Bundles or APKs -> Generate APKs.
+Android Studio will compile the app and tell you where the APK file is located (usually in app/build/outputs/apk/debug).
+Now you can install the APK on your Android device.
+
 
 ### Test
 
@@ -70,8 +77,11 @@ This will be completed in next assignments.
 
 ### Run
 
-TODO: Explain how to run the app on device or emulator.
-This will be completed in next assignments.
+1. Start an Android emulator.
+2. Click the green "Run" arrow at the top of Android Studio.
+3. Select the target device.
+4. The app will now compile and be launched automatically on the selected device.
+
 
 ## License
 This project is licensed under the MIT License – see the [LICENSE](LICENSE.md) file for details.

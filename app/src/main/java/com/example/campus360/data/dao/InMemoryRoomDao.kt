@@ -1,5 +1,4 @@
 package com.example.campus360.data.dao
-
 import com.example.campus360.data.model.Room
 
 class InMemoryRoomDao : RoomDao {
@@ -11,14 +10,23 @@ class InMemoryRoomDao : RoomDao {
     }
 
     private fun preloadRooms() {
-        addRoom(createRoom("H320", wheelchairAccessible = true))
-        addRoom(createRoom("J1620", wheelchairAccessible = false))
-        addRoom(createRoom("G323", wheelchairAccessible = true))
+        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L', type = "Classroom"))
+        addRoom(
+            createRoom(
+                "J1620",
+                wheelchairAccessible = false,
+                size = 'M',
+                type = "Computer Lab"
+            )
+        )
+        addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S', type = "Office"))
     }
 
     private fun createRoom(
         roomCode: String,
-        wheelchairAccessible: Boolean
+        wheelchairAccessible: Boolean,
+        size: Char,
+        type: String
     ): Room {
         val building = roomCode.first()
         val floor = roomCode[1].digitToInt()
@@ -27,7 +35,9 @@ class InMemoryRoomDao : RoomDao {
             name = roomCode,
             building = building,
             floor = floor,
-            wheelchairAccessible = wheelchairAccessible
+            wheelchairAccessible = wheelchairAccessible,
+            size = size,
+            type = type
         )
     }
 
@@ -45,5 +55,8 @@ class InMemoryRoomDao : RoomDao {
 
     override fun getWheelchairAccessibleRooms(): List<Room> =
         rooms.filter { it.wheelchairAccessible }
-}
 
+    override fun getRoomsByType(type: String): List<Room> =
+        rooms.filter { it.type.equals(type, ignoreCase = true) }
+
+}
