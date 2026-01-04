@@ -45,7 +45,7 @@ Use
 
 [x] US1
 
-[ ] US2
+[x] US2
 
 [x] US3 poorly but it is implemented
 
