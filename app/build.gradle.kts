@@ -85,9 +85,10 @@ dependencies {
 
     // Compose UI Test (version comes from BOM)
     androidTestImplementation ("androidx.compose.ui:ui-test-junit4")
-    //androidTestImplementation ("androidx.test.ext:junit:1.1.5")
-    //androidTestImplementation ("androidx.compose.ui:ui-test-junit4:2.9.6")
-    //debugImplementation ("androidx.compose.ui:ui-test-manifest:2.9.6")
+    implementation("androidx.navigation:navigation-compose:2.7.7")
+
+
+
 
 
 }

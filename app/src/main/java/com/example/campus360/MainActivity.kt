@@ -731,7 +731,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                 ) {
                                     items(favorites.size) { index ->
                                         val poi = favorites[index]
-                                        POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
+                                     //   POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
                                     }
 
                                     // "+" last on list

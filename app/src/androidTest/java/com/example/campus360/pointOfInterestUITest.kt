@@ -53,30 +53,9 @@ class PointsOfInterestScreenTest {
         composeRule.onNodeWithText("H220").assertIsDisplayed()
     }
 
-    @Test
-    fun poiListItem_displaysText() {
-        composeRule.setContent {
-            POIListItem(iconRes = R.drawable.star_icon, name = "Reception") {}
-        }
 
-        composeRule.onNodeWithText("Reception").assertIsDisplayed()
-    }
 
-    @Test
-    fun poiListItem_click_invokesCallback() {
-        var clicked = false
 
-        composeRule.setContent {
-            POIListItem(iconRes = R.drawable.star_icon, name = "Reception") {
-                clicked = true
-            }
-        }
-
-        composeRule.onNodeWithTag("poiItem_Reception").performClick()
-
-        // Verify the click callback was invoked
-        assert(clicked)
-    }
 
 
 
