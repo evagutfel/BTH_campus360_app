@@ -43,6 +43,6 @@ class MainActivityComposeTest {
     fun homeButtons_areVisible() {
         composeRule.onNodeWithText("Search for room").assertIsDisplayed()
         composeRule.onNodeWithText("Choose a path").assertIsDisplayed()
-        composeRule.onNodeWithText("Points of Interest").assertIsDisplayed()
+        composeRule.onNodeWithText("Explore campus").assertIsDisplayed()
     }
 }

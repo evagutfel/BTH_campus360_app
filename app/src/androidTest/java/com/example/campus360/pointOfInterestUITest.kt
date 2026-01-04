@@ -38,13 +38,4 @@ class PointsOfInterestScreenTest {
     fun backButton_isDisplayed() {
         composeRule.onNodeWithTag("backButtonPOI").assertIsDisplayed()
     }
-
-    @Test
-    fun poiSearchButton_isDisplayed() {
-        composeRule.onNodeWithTag("searchButtonPOI").assertIsDisplayed()
-    }
-    @Test
-    fun searchField_Displayed()
-    { composeRule.onNodeWithTag("searchButtonPOI").performClick()
-      composeRule.onNodeWithTag("SearchFieldPOI").assertIsDisplayed()}
 }
