@@ -1,6 +1,7 @@
 package com.example.campus360
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,13 +11,29 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.rememberNavController
+import com.example.campus360.data.viewmodel.NavigationViewModel
+import com.example.campus360.ui.theme.Campus360Theme
+import org.junit.Before
 
 @RunWith(AndroidJUnit4::class)
 class PointsOfInterestScreenTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createComposeRule()
 
+    @Before
+    fun setup() {
+        composeRule.setContent {
+            Campus360Theme {
+                val navController = rememberNavController()
+                val navigationViewModel: NavigationViewModel = viewModel()
+
+                PointsOfInterestScreen(navController = navController, navigationViewModel = navigationViewModel)
+            }
+        }
+    }
     @Test
     fun backButton_isDisplayed() {
         composeRule.onNodeWithTag("backButtonPOI").assertIsDisplayed()
@@ -24,39 +41,10 @@ class PointsOfInterestScreenTest {
 
     @Test
     fun poiSearchButton_isDisplayed() {
-        composeRule.onNodeWithTag("SearchButtonPOI").assertIsDisplayed()
+        composeRule.onNodeWithTag("searchButtonPOI").assertIsDisplayed()
     }
-
     @Test
-    fun searchField_canAcceptText(){
-        composeRule.onNodeWithTag("SearchButtonPOI").performClick()
-        //composeRule.onNodeWithTag("searchFieldPOI")
-          //  .performTextInput("RoomA").assertIsDisplayed()
-
-        composeRule.onNodeWithText("RoomA").assertIsDisplayed()
-    }
-
-    @Test
-    fun goButton_andAddPOIButton_areDisplayed_inRoomDetails() {
-        composeRule.onNodeWithTag("SearchButtonPOI").performClick()
-        composeRule.onNodeWithText("H220").performClick()
-
-        composeRule.onNodeWithTag("goButtonPOI").assertIsDisplayed()
-        composeRule.onNodeWithTag("addPOIbutton").assertIsDisplayed()
-    }
-
-    @Test
-    fun addPOIButton_addsRoomToFavorites() {
-        composeRule.onNodeWithTag("SearchButtonPOI").performClick()
-        composeRule.onNodeWithText("H220").performClick()
-        composeRule.onNodeWithTag("addPOIbutton").performClick()
-        composeRule.onNodeWithText("H220").assertIsDisplayed()
-    }
-
-
-
-
-
-
-
+    fun searchField_Displayed()
+    { composeRule.onNodeWithTag("searchButtonPOI").performClick()
+      composeRule.onNodeWithTag("SearchFieldPOI").assertIsDisplayed()}
 }

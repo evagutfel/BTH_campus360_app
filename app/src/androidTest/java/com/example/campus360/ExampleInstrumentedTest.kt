@@ -10,7 +10,6 @@ import org.junit.Assert.*
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import org.junit.Rule
 
-@RunWith(AndroidJUnit4::class)
 
 /**
  * Instrumented test, which will execute on an Android device.

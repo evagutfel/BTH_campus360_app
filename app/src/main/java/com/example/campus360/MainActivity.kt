@@ -123,13 +123,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MyButton(
-    text: String,
-    modifier: Modifier=Modifier,
+                text: String,
+        modifier: Modifier=Modifier,
     onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
+    ) {
+        Button(
+            onClick = onClick,
+        modifier = modifier
             .fillMaxWidth()
             .height(64.dp),
         colors = ButtonDefaults.buttonColors(
@@ -231,7 +231,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
 
             Button(
                 onClick = { navController.popBackStack() },
-                modifier = Modifier.testTag("backButton"),
+                modifier = Modifier.testTag("backButtonPath"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF006B5F),
                     contentColor = Color.White
@@ -427,7 +427,7 @@ fun SearchForRoomScreen(navController: NavController) {
                             fontSize = 20.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
-                                .testTag("roomInputSearch")
+
                         )
                     },
                     singleLine = true,
@@ -439,7 +439,7 @@ fun SearchForRoomScreen(navController: NavController) {
                         .fillMaxWidth()
                         .height(80.dp)
                 )
-                MyButton("Search",modifier=Modifier.testTag("searchButtonSearch")) {
+                MyButton("Search",modifier=Modifier) {
                     val room = roomDao.getRoomByName(roomName)
 
                     if (room == null) {
@@ -941,16 +941,10 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                 }
                                 Spacer(modifier = Modifier.height(32.dp))
 
-                                // BUTTONS
                                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     MyButton("Go!", modifier=Modifier.testTag("goButtonPOI")) {
-                                        // 1. We configure the destination in ViewModel
                                         navigationViewModel.destinationRoom = room
-
-                                        // 2. We leave the start empty for the user to choose
                                         navigationViewModel.startRoom = null
-
-                                        // 3. We go through the path route
                                         navController.navigate("path")
                                     }
                                 }
