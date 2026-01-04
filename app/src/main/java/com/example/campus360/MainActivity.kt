@@ -439,7 +439,7 @@ fun SearchForRoomScreen(navController: NavController) {
                         .fillMaxWidth()
                         .height(80.dp)
                 )
-                MyButton("Search",modifier=Modidfier.testTag("searchButtonSearch")) {
+                MyButton("Search",modifier=Modifier.testTag("searchButtonSearch")) {
                     val room = roomDao.getRoomByName(roomName)
 
                     if (room == null) {
@@ -980,7 +980,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
 
 
 @Composable
-fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
+fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit,modifier: Modifier = Modifier.testTag("poiItem_$name")) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

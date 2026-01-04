@@ -1,6 +1,7 @@
 package com.example.campus360
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
@@ -51,4 +52,32 @@ class PointsOfInterestScreenTest {
         composeRule.onNodeWithTag("addPOIbutton").performClick()
         composeRule.onNodeWithText("H220").assertIsDisplayed()
     }
+
+    @Test
+    fun poiListItem_displaysText() {
+        composeRule.setContent {
+            POIListItem(iconRes = R.drawable.star_icon, name = "Reception") {}
+        }
+
+        composeRule.onNodeWithText("Reception").assertIsDisplayed()
+    }
+
+    @Test
+    fun poiListItem_click_invokesCallback() {
+        var clicked = false
+
+        composeRule.setContent {
+            POIListItem(iconRes = R.drawable.star_icon, name = "Reception") {
+                clicked = true
+            }
+        }
+
+        composeRule.onNodeWithTag("poiItem_Reception").performClick()
+
+        // Verify the click callback was invoked
+        assert(clicked)
+    }
+
+
+
 }
