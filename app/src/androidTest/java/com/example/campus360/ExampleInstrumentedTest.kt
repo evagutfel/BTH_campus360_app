@@ -7,6 +7,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 import org.junit.Assert.*
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import org.junit.Rule
+
+@RunWith(AndroidJUnit4::class)
+class MainActivityTest {
+
+    @get:Rule
+    val activityRule = ActivityScenarioRule(MainActivity::class.java)
+}
+
 
 /**
  * Instrumented test, which will execute on an Android device.
