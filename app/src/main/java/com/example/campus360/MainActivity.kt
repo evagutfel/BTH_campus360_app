@@ -644,6 +644,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
                 modifier = Modifier.padding(bottom = 24.dp)
+                    .testTag("backButtonPOI")
             ) {
                 Text("Back", fontSize = 18.sp)
             }
@@ -655,7 +656,8 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
+                            .testTag("SearchFieldPOI"),
                         placeholder = { Text("Search room...") }
                     )
                     Text(
@@ -713,6 +715,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = 16.dp),
+
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(
                                             0xFF006B5F
@@ -760,6 +763,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                                     25.dp
                                                 ),
                                                 modifier = Modifier.height(50.dp)
+                                                    .testTag("searchButtonPOI")
                                             ) {
                                                 Text(
                                                     "Point of Interest",
@@ -939,7 +943,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
 
                                 // BUTTONS
                                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    MyButton("Go!") {
+                                    MyButton("Go!", modifier=Modifier.testTag("goButtonPOI")) {
                                         // 1. We configure the destination in ViewModel
                                         navigationViewModel.destinationRoom = room
 
@@ -954,7 +958,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                 Spacer(modifier = Modifier.height(15.dp))
 
 
-                                MyButton("Add as POI") {
+                                MyButton("Add as POI",modifier=Modifier.testTag("addPOIbutton")) {
                                     favorites.add(
                                         FavoritePOI(
                                             room.name,

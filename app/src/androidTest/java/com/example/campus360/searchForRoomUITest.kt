@@ -48,4 +48,26 @@ class SearchForRoomScreenTest {
         composeRule.onNodeWithText("Size").assertIsDisplayed()
         composeRule.onNodeWithText("Type").assertIsDisplayed()
     }
+    @Test
+    fun infoRow_displaysLabelAndValue() {
+        composeRule.setContent {
+            InfoRow(label = "Building", value = "J")
+        }
+
+        // Check the label
+        composeRule.onNodeWithText("Building").assertIsDisplayed()
+
+        // Check the value
+        composeRule.onNodeWithText("J").assertIsDisplayed()
+    }
+
+    @Test
+    fun infoRow_withCustomLabelAndValue() {
+        composeRule.setContent {
+            InfoRow(label = "Floor", value = "1")
+        }
+
+        composeRule.onNodeWithText("Floor").assertIsDisplayed()
+        composeRule.onNodeWithText("1").assertIsDisplayed()
+    }
 }
