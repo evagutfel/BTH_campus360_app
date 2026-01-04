@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity() {
                     composable("pointsOfInterest") {
                         PointsOfInterestScreen(navController, navigationViewModel)
                     }
+
                     composable("navigationScreen") {
                         val startRoom = navigationViewModel.startRoom
                         val destinationRoom = navigationViewModel.destinationRoom
@@ -226,8 +227,11 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
     var pathResult by remember { mutableStateOf<String?>(null) }
 
     var start by remember { mutableStateOf(navigationViewModel.startRoom?.name ?: "") }
-   // var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
-    var destination by remember { mutableStateOf(TempStorage.roomName) }
+    //To carry through from Search Room phase
+
+    var destination by remember { mutableStateOf(TempStorage.roomName)}
+
+  //var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
 
     var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
 

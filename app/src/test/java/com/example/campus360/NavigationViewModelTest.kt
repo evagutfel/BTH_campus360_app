@@ -20,8 +20,8 @@ class NavigationViewModelTest {
     fun `setRooms updates the state correctly`() {
         val viewModel = NavigationViewModel()
 
-        val roomA = Room("A101", 'A', 1, true, 'S',"Toilet",1)
-        val roomB = Room("B202", 'B', 2, false, 'L',"Office",2)
+        val roomA = Room("A101", 'A', 1, true, 'S',"Toilet")
+        val roomB = Room("B202", 'B', 2, false, 'L',"Office")
 
         viewModel.setRooms(roomA, roomB)
 

@@ -1,7 +1,6 @@
 package com.example.campus360.data.dao
 
 import com.example.campus360.data.model.Room
-import com.example.campus360.data.model.Location
 
 class InMemoryRoomDao : RoomDao {
 
@@ -12,17 +11,16 @@ class InMemoryRoomDao : RoomDao {
     }
 
     private fun preloadRooms() {
-        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L',"Lecture Hall",1))
-        addRoom(createRoom("J1620", wheelchairAccessible = false, size = 'M',"Classroom",17))
-        addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S',"Toilet",18))
+        addRoom(createRoom("H220", wheelchairAccessible = true, size = 'L',"Lecture Hall"))
+        addRoom(createRoom("J1620", wheelchairAccessible = false, size = 'M',"Classroom"))
+        addRoom(createRoom("G323", wheelchairAccessible = true, size = 'S',"Toilet"))
     }
 
     private fun createRoom(
         roomCode: String,
         wheelchairAccessible: Boolean,
         size: Char,
-        type:String,
-        Loc: Int
+        type:String
     ): Room {
         val building = roomCode.first()
         val floor = roomCode[1].digitToInt()
@@ -34,7 +32,7 @@ class InMemoryRoomDao : RoomDao {
             wheelchairAccessible = wheelchairAccessible,
             size = size,
             type = type,
-            locationId = Loc
+
         )
     }
 

@@ -7,5 +7,5 @@ data class Room(
     val wheelchairAccessible: Boolean,
     val size: Char,
     val type: String,
-    val locationId: Int
+
 )
