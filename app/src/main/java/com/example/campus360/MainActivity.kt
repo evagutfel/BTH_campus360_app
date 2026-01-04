@@ -77,6 +77,8 @@ import com.example.campus360.data.navigation.DirectionStep
 import com.example.campus360.data.navigation.PathInstructionBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+
+
 import androidx.navigation.navArgument
 
 class MainActivity : ComponentActivity() {
@@ -99,16 +101,6 @@ class MainActivity : ComponentActivity() {
                     composable("searchForRoom") {
                         SearchForRoomScreen(navController)
                     }
-                    /*composable(
-                        route = "map/{roomName}",
-                        arguments = listOf(navArgument("roomName") { type = NavType.StringType })
-                    ) { backStackEntry ->
-                        val roomName=""
-                        roomName = backStackEntry.arguments?.getString("roomName")
-                        if (roomName != null) {
-                            NavigationScreen(navController,startRoom="", destinationRoom=roomName)
-                        }}*/
-
 
                     composable("path") {
                         PathScreen(navController,   navigationViewModel)
@@ -127,13 +119,21 @@ class MainActivity : ComponentActivity() {
                                 navigationViewModel
                             )
                         }
+
                     }
+                    composable(
+                        route = "path/{destinationRoomName}",
+                        arguments = listOf(navArgument("destinationRoomName") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        val destinationRoomName = backStackEntry.arguments?.getString("destinationRoomName") ?: ""
+                        PathScreen(navController, navigationViewModel)
+                    }
+
                 }
             }
         }
     }
 }
-
 
 @Composable
 fun MyButton(
@@ -158,7 +158,9 @@ fun MyButton(
         )
     }
 }
-
+object TempStorage {
+    var roomName: String = ""
+}
 @Composable
 fun HomeScreen(navController: NavController) {
     Scaffold (
@@ -224,7 +226,8 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
     var pathResult by remember { mutableStateOf<String?>(null) }
 
     var start by remember { mutableStateOf(navigationViewModel.startRoom?.name ?: "") }
-    var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
+   // var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
+    var destination by remember { mutableStateOf(TempStorage.roomName) }
 
     var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
 
@@ -276,7 +279,8 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                 Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedTextField(
-                    value = start,
+
+                value = start,
                     onValueChange = {
                         start = it
                         pathErrorMessage = null
@@ -289,9 +293,8 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                         .fillMaxWidth()
                         .height(80.dp)
                 )
-
                 OutlinedTextField(
-                    value = destination,
+                value = destination,
                     onValueChange = {
                         destination = it
                         pathErrorMessage = null
@@ -388,6 +391,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
         }
     }
 }
+
 
 
 @Composable
@@ -493,7 +497,12 @@ fun SearchForRoomScreen(navController: NavController) {
                     }
                     Button(
                         onClick = {
-                            navController.navigate("map/${room.name}")
+                            if (roomName.isNotBlank()) {
+                                TempStorage.roomName=roomName
+                                navController.navigate("path")
+                            } else {
+                            errorMessage = "Please enter a room name"
+                        }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
