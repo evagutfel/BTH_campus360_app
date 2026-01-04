@@ -74,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.campus360.data.navigation.DirectionIcon
 import com.example.campus360.data.navigation.DirectionStep
 import com.example.campus360.data.navigation.PathInstructionBuilder
+import androidx.compose.ui.platform.testTag
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,12 +123,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MyButton(
-    text: String,
+                text: String,
+        modifier: Modifier=Modifier,
     onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
+    ) {
+        Button(
+            onClick = onClick,
+        modifier = modifier
             .fillMaxWidth()
             .height(64.dp),
         colors = ButtonDefaults.buttonColors(
@@ -163,6 +165,7 @@ fun HomeScreen(navController: NavController) {
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
+                    .testTag("home_title")
                     .align(Alignment.TopCenter)
                     .padding(top = 32.dp)
             )
@@ -183,7 +186,8 @@ fun HomeScreen(navController: NavController) {
                     .padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                MyButton("Search for room") {
+                MyButton("Search for room",modifier=Modifier.testTag("search_room_button")) {
+
                     navController.navigate("searchForRoom")
                 }
 
@@ -211,6 +215,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
     var start by remember { mutableStateOf(navigationViewModel.startRoom?.name ?: "") }
     var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
 
+    var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -226,7 +231,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
 
             Button(
                 onClick = { navController.popBackStack() },
-                modifier = Modifier.testTag("backButton"),
+                modifier = Modifier.testTag("backButtonPath"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF006B5F),
                     contentColor = Color.White
@@ -277,6 +282,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
+                        .testTag("startRoomFieldPath")
                 )
 
                 OutlinedTextField(
@@ -292,6 +298,8 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp)
+                        .testTag("destinationRoomFieldPath")
+
                 )
 
                 fun confirmPathAndNavigate(startRoom: Room, destRoom: Room) {
@@ -307,7 +315,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                     }
                 }
 
-                MyButton("Go!") {
+                MyButton("Go!", modifier=Modifier.testTag("goButtonPath")) {
                     val startRoom = roomDao.getRoomByName(start)
                     val destRoom = roomDao.getRoomByName(destination)
 
@@ -400,7 +408,7 @@ fun SearchForRoomScreen(navController: NavController) {
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF006B5F),
                     contentColor = Color.White
-                )
+                ),modifier = Modifier.testTag("backButtonSearch")
             ) {
                 Text("Back", fontSize = 20.sp)
             }
@@ -424,6 +432,7 @@ fun SearchForRoomScreen(navController: NavController) {
                             fontSize = 20.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
+
                         )
                     },
                     singleLine = true,
@@ -435,7 +444,7 @@ fun SearchForRoomScreen(navController: NavController) {
                         .fillMaxWidth()
                         .height(80.dp)
                 )
-                MyButton("Search") {
+                MyButton("Search",modifier=Modifier) {
                     val room = roomDao.getRoomByName(roomName)
 
                     if (room == null) {
@@ -674,6 +683,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006B5F)),
                 modifier = Modifier.padding(bottom = 24.dp)
+                    .testTag("backButtonPOI")
             ) {
                 Text("Back", fontSize = 18.sp)
             }
@@ -685,7 +695,8 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
+                            .testTag("SearchFieldPOI"),
                         placeholder = { Text("Search room...") }
                     )
                     Text(
@@ -743,6 +754,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = 16.dp),
+
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(
                                             0xFF006B5F
@@ -758,7 +770,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                 ) {
                                     items(favorites.size) { index ->
                                         val poi = favorites[index]
-                                        POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
+                                        // POIListItem(poi.iconRes, poi.name) { /* Navegar */ }
                                     }
 
                                     // "+" last on list
@@ -790,6 +802,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                                     25.dp
                                                 ),
                                                 modifier = Modifier.height(50.dp)
+                                                    .testTag("searchButtonPOI")
                                             ) {
                                                 Text(
                                                     "Point of Interest",
@@ -969,14 +982,9 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
 
                                 // BUTTONS
                                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    MyButton("Go!") {
-                                        // 1. We configure the destination in ViewModel
+                                    MyButton("Go!", modifier=Modifier.testTag("goButtonPOI")) {
                                         navigationViewModel.destinationRoom = room
-
-                                        // 2. We leave the start empty for the user to choose
                                         navigationViewModel.startRoom = null
-
-                                        // 3. We go through the path route
                                         navController.navigate("path")
                                     }
                                 }
@@ -984,7 +992,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                 Spacer(modifier = Modifier.height(15.dp))
 
 
-                                MyButton("Add as POI") {
+                                MyButton("Add as POI",modifier=Modifier.testTag("addPOIbutton")) {
                                     favorites.add(
                                         FavoritePOI(
                                             room.name,
@@ -1121,7 +1129,7 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
 
 
 @Composable
-fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit) {
+fun POIListItem(iconRes: Int, name: String,onClick: () -> Unit,modifier: Modifier = Modifier.testTag("poiItem_$name")) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
