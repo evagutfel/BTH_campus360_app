@@ -211,7 +211,6 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
     var start by remember { mutableStateOf(navigationViewModel.startRoom?.name ?: "") }
     var destination by remember { mutableStateOf(navigationViewModel.destinationRoom?.name ?: "") }
 
-    var enforceAccessibility by remember { mutableStateOf(false) } // <-- Move here
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -248,11 +247,16 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                 ) {
                     Text("Wheelchair-bound?", fontSize = 18.sp)
                     Spacer(modifier = Modifier.width(12.dp))
+
                     Switch(
-                        checked = enforceAccessibility,
-                        onCheckedChange = { enforceAccessibility = it },
+                        checked = navigationViewModel.isWheelchairBound,
+
+                        onCheckedChange = { newValue ->
+                            navigationViewModel.isWheelchairBound = newValue
+                        },
+
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.Gray,
+                            checkedThumbColor = Color(0xFF006B5F),
                             uncheckedThumbColor = Color.Gray
                         )
                     )
@@ -290,6 +294,19 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                         .height(80.dp)
                 )
 
+                fun confirmPathAndNavigate(startRoom: Room, destRoom: Room) {
+                    pathErrorMessage = null
+                    pathResult = "Path found from \"${startRoom.name}\" to \"${destRoom.name}\"!"
+
+
+                    navigationViewModel.setRooms(startRoom, destRoom)
+
+                    scope.launch {
+                        delay(1500)
+                        navController.navigate("navigationScreen")
+                    }
+                }
+
                 MyButton("Go!") {
                     val startRoom = roomDao.getRoomByName(start)
                     val destRoom = roomDao.getRoomByName(destination)
@@ -307,7 +324,7 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                             pathResult = null
                             pathErrorMessage = "Room \"$destination\" doesn't exist"
                         }
-                        enforceAccessibility -> {
+                        navigationViewModel.isWheelchairBound -> {
                             val inaccessibleRooms = mutableListOf<String>()
                             if (!startRoom.wheelchairAccessible) inaccessibleRooms.add(startRoom.name)
                             if (!destRoom.wheelchairAccessible) inaccessibleRooms.add(destRoom.name)
@@ -318,26 +335,13 @@ fun PathScreen(navController: NavController, navigationViewModel: NavigationView
                                 return@MyButton
                             }
 
-                            pathErrorMessage = null
-                            pathResult = "Path found from \"$start\" to \"$destination\"!"
-                            navigationViewModel.setRooms(startRoom, destRoom)
-
-                            scope.launch {
-                                delay(1500)
-                                navController.navigate("navigationScreen")
-                            }
+                            // If wheelchair active and rooms accesibles
+                            confirmPathAndNavigate(startRoom, destRoom)
                         }
+
                         else -> {
-                            pathErrorMessage = null
-                            pathResult = "Path found from \"$start\" to \"$destination\"!"
-
-                            navigationViewModel.setRooms(startRoom, destRoom)
-                            navigationViewModel.isWheelchairBound = enforceAccessibility
-
-                            scope.launch {
-                                delay(1500)
-                                navController.navigate("navigationScreen")
-                            }
+                            // If wheelchair NOT active, normal:
+                            confirmPathAndNavigate(startRoom, destRoom)
                         }
                     }
                 }
@@ -1086,17 +1090,20 @@ fun PointsOfInterestScreen(navController: NavController, navigationViewModel: Na
                                 Text("Wheelchair Mode", fontSize = 20.sp)
                                 Switch(
                                     checked = navigationViewModel.isWheelchairBound,
-                                    onCheckedChange = { navigationViewModel.isWheelchairBound = it },
-                                    colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF006B5F))
+                                    onCheckedChange = { navigationViewModel.isWheelchairBound = it }, // Guarda en el ViewModel
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color(0xFF006B5F),
+                                        uncheckedThumbColor = Color.Gray
+                                    )
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(30.dp))
 
                             Text(
                                 text = "More settings coming soon...",
                                 color = Color.Gray,
-                                fontSize = 14.sp
+                                fontSize = 20.sp
                             )
                         }
                     }
